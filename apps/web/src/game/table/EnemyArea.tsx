@@ -4,7 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useGamePresentation } from '../presentation/GamePresentationContext.ts';
 import { gamePresentationAnchor } from '../presentation/game-presentation.types.ts';
 import { PlayingCard } from '../cards/PlayingCard.tsx';
-import { attackImpactMotion, easing } from '../presentation/motion.ts';
+import { attackImpactMotion, easing, shieldEmphasisMotion } from '../presentation/motion.ts';
 
 const pickup = `cubic-bezier(${easing.pickup.join(', ')})`;
 const settle = `cubic-bezier(${easing.settle.join(', ')})`;
@@ -42,13 +42,13 @@ export function EnemyArea({
   const attack = attackImpact?.hit.enemyId === battle.enemy.id ? attackImpact : null;
   const hitImpact = attack?.phase === 'impact' ? attack.hit : null;
   const [preview, setPreview] = useState({
-    live: currentForecast?.remaining,
+    live: currentForecast,
     attack: attack?.hit,
-    held: undefined as number | undefined,
+    held: null as typeof currentForecast,
   });
-  const live = currentForecast?.remaining;
+  const live = currentForecast;
   if (preview.attack !== attack?.hit || preview.live !== live) {
-    const acceptedPreview = attack?.hit.local ? preview.live : undefined;
+    const acceptedPreview = attack?.hit.local ? preview.live : null;
     setPreview({
       live,
       attack: attack?.hit,
@@ -57,16 +57,19 @@ export function EnemyArea({
   }
   const forecast = displayedEnemy ? null : currentForecast;
   const health = hitImpact?.after ?? Math.max(0, battle.enemyHealth - battle.damageDealt);
+  const heldHealth = preview.held?.remaining;
   const remaining =
-    forecast?.remaining ?? (attack?.phase === 'flight' ? preview.held : undefined) ?? health;
+    forecast?.remaining ?? (attack?.phase === 'flight' ? heldHealth : undefined) ?? health;
   const previewStart = Math.max(
     hitImpact?.after ?? 0,
-    preview.held ?? hitImpact?.before ?? remaining,
+    heldHealth ?? hitImpact?.before ?? remaining,
   );
-  const fadeDamage = hitImpact && preview.held !== undefined && preview.held < hitImpact.before;
+  const fadeDamage = hitImpact && heldHealth !== undefined && heldHealth < hitImpact.before;
   const panel = useRef<HTMLDivElement>(null);
   const solid = useRef<HTMLDivElement>(null);
   const damage = useRef<HTMLDivElement>(null);
+  const shieldValue = useRef<HTMLSpanElement>(null);
+  const counterattackValue = useRef<HTMLElement>(null);
   const card = useRef<HTMLElement | null>(null);
   const setAnchor = useCallback(
     (element: HTMLElement | null) =>
@@ -115,8 +118,41 @@ export function EnemyArea({
     };
   }, [hitImpact, maximum, previewStart, fadeDamage]);
   const hit = Math.max(0, battle.enemyAttack - battle.shield);
-  const incoming = forecast?.incoming ?? hit;
-  const shield = forecast?.shield ?? battle.shield;
+  const statsForecast = attack?.phase === 'flight' ? preview.held : forecast;
+  const incoming = statsForecast?.incoming ?? hit;
+  const shield = statsForecast?.shield ?? battle.shield;
+  const previousIncoming = preview.held?.incoming ?? hitImpact?.shieldGain?.previousIncoming;
+  const becomesProtected = previousIncoming !== undefined && previousIncoming > 0 && hit === 0;
+  useLayoutEffect(() => {
+    if (!hitImpact?.shieldGain) {
+      return;
+    }
+    const { emphasis, recovery } = shieldEmphasisMotion;
+    const total = emphasis + recovery;
+    const mint = 'var(--color-card-selected)';
+    const resting = 'var(--color-muted-foreground)';
+    const shieldPulse = shieldValue.current?.animate(
+      [
+        { color: resting, easing: settle },
+        { color: mint, offset: emphasis / total, easing: settle },
+        { color: resting },
+      ],
+      total * 1000,
+    );
+    const counterattackTransition = becomesProtected
+      ? counterattackValue.current?.animate(
+          { color: ['var(--color-primary)', mint] },
+          {
+            duration: total * 1000,
+            easing: settle,
+          },
+        )
+      : null;
+    return () => {
+      shieldPulse?.cancel();
+      counterattackTransition?.cancel();
+    };
+  }, [hitImpact, becomesProtected]);
   const { rank, suit } = battle.enemy;
   return (
     <section
@@ -175,18 +211,21 @@ export function EnemyArea({
         </div>
         <div className="mt-(--table-gap) flex justify-between text-base leading-[inherit] font-bold text-foreground">
           Counterattack{' '}
-          <strong className={`text-[18px] ${incoming ? 'text-primary' : 'text-card-selected'}`}>
-            {hit !== incoming && !forecast?.defeat && <Change current={hit} />}
+          <strong
+            ref={counterattackValue}
+            className={`text-[18px] ${incoming ? 'text-primary' : 'text-card-selected'}`}
+          >
+            {hit !== incoming && !statsForecast?.defeat && <Change current={hit} />}
             {incoming}
           </strong>
         </div>
         <p className="mt-0.5 text-[13px] [@media(height>=700px)]:mt-1">
-          {forecast?.defeat ? (
+          {statsForecast?.defeat ? (
             'Defeated before it strikes'
           ) : (
             <>
               Attack <span data-verify="enemy-attack">{battle.enemyAttack}</span> − Shield{' '}
-              <span data-verify="enemy-shield">
+              <span ref={shieldValue} data-verify="enemy-shield">
                 {battle.shield}
                 {shield !== battle.shield && ` → ${shield}`}
               </span>

@@ -21,6 +21,7 @@ export type AttackImpact = Readonly<{
   local: boolean;
   before: number;
   after: number;
+  shieldGain: { previousIncoming: number } | null;
 }>;
 
 export type PresentationEntry = Readonly<{
@@ -181,16 +182,16 @@ export function prepareEntries(
     if (presentation.type === 'cardsPlayed' || presentation.type === 'enemyDefeatSequence') {
       const cards =
         presentation.type === 'cardsPlayed' ? presentation.cards : presentation.playedCards;
-      const { enemy, enemyHealth, damageDealt } = previous.battle;
+      const { enemy, enemyHealth, damageDealt, enemyAttack, shield } = previous.battle;
+      const nextBattle =
+        incoming.status === 'active' || incoming.result === 'loss' ? incoming.battle : null;
+      const sameEnemy = nextBattle?.enemy.id === enemy.id ? nextBattle : null;
       const before = Math.max(0, enemyHealth - damageDealt);
       let after = before;
       if (presentation.type === 'enemyDefeatSequence' && presentation.enemy.card.id === enemy.id) {
         after = 0;
-      } else if (
-        (incoming.status === 'active' || incoming.result === 'loss') &&
-        incoming.battle.enemy.id === enemy.id
-      ) {
-        after = Math.max(0, enemyHealth - incoming.battle.damageDealt);
+      } else if (sameEnemy) {
+        after = Math.max(0, enemyHealth - sameEnemy.damageDealt);
       }
       if (before > after && cards.every(({ card }) => card.kind !== 'jester')) {
         impact = {
@@ -199,6 +200,10 @@ export function prepareEntries(
           local: presentation.playerId === previous.viewer.id,
           before,
           after,
+          shieldGain:
+            after > 0 && sameEnemy !== null && sameEnemy.shield > shield
+              ? { previousIncoming: Math.max(0, enemyAttack - shield) }
+              : null,
         };
       }
     }
