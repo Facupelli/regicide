@@ -15,6 +15,7 @@ COPY apps/server/tsconfig.json apps/server/tsconfig.json
 COPY apps/server/src apps/server/src
 COPY apps/web/index.html apps/web/vite.config.ts apps/web/tsconfig*.json apps/web/
 COPY apps/web/src apps/web/src
+COPY apps/web/public apps/web/public
 COPY packages/game-engine/src packages/game-engine/src
 COPY packages/protocol/src packages/protocol/src
 RUN pnpm --filter web build && pnpm --filter server build
