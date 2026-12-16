@@ -1,5 +1,21 @@
 import { damageDiscardValue, validateCardPlay, type PlayValidation } from '@regicide/game-engine';
-import type { Card } from '@regicide/protocol';
+import type { Card, GameView } from '@regicide/protocol';
+
+export function selectionMode(view: GameView) {
+  if (view.status !== 'active') {
+    return null;
+  }
+  const { interaction } = view;
+  switch (interaction.kind) {
+    case 'waiting':
+    case 'turn':
+      return 'attack';
+    case 'damage-discard':
+      return interaction.requiredDamage > 0 && !interaction.canAcceptDefeat ? 'defense' : null;
+    case 'choose-next-player':
+      return null;
+  }
+}
 
 type InvalidPlayReason = Extract<PlayValidation, { kind: 'invalid' }>['reason'];
 

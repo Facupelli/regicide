@@ -9,8 +9,9 @@ import type {
 import { AgentControls } from '../agents/AgentControls.tsx';
 import { GameTable } from './table/GameTable.tsx';
 import { useGamePresentation } from './presentation/GamePresentationContext.ts';
+import { evaluatePlaySelection, selectionMode } from './interaction/selection.ts';
 
-type Selection = { viewVersion: string; ids: string[] };
+type Selection = { viewVersion: string; mode: ReturnType<typeof selectionMode>; ids: string[] };
 
 export function PlayingScreen({
   view,
@@ -47,27 +48,43 @@ export function PlayingScreen({
 }) {
   const { cancelPresentations } = useGamePresentation();
   useLayoutEffect(() => () => cancelPresentations(), [cancelPresentations]);
-  const [selection, setSelection] = useState<Selection>({ viewVersion: '', ids: [] });
+  const mode = selectionMode(view);
+  const [selection, setSelection] = useState<Selection>({ viewVersion, mode, ids: [] });
+  if (selection.viewVersion !== viewVersion) {
+    const { hand } = view.viewer;
+    const remaining =
+      mode && selection.mode === mode
+        ? selection.ids.filter((id) => hand.some((card) => card.id === id))
+        : [];
+    const invalid = mode === 'attack' && evaluatePlaySelection(hand, remaining).kind === 'invalid';
+    setSelection({ viewVersion, mode, ids: invalid ? [] : remaining });
+  }
   const actionPending = operation === 'submitting';
   const actionsDisabled = sync !== 'ready';
-  const selectedCardIds = selection.viewVersion === viewVersion ? selection.ids : [];
+  const selectedCardIds = selection.ids;
 
   function toggleCard(cardId: string) {
     if (actionsDisabled || actionPending) {
       return;
     }
-    setSelection((current) => {
-      const ids = current.viewVersion === viewVersion ? current.ids : [];
-      return {
-        viewVersion,
-        ids: ids.includes(cardId) ? ids.filter((id) => id !== cardId) : [...ids, cardId],
-      };
-    });
+    setSelection(({ ids }) => ({
+      viewVersion,
+      mode,
+      ids: ids.includes(cardId) ? ids.filter((id) => id !== cardId) : [...ids, cardId],
+    }));
   }
 
   async function submit(command: PlayerCommand) {
+    if (
+      view.status !== 'active' ||
+      view.interaction.kind === 'waiting' ||
+      actionsDisabled ||
+      actionPending
+    ) {
+      return;
+    }
     if ((await onAction(command)) === 'accepted') {
-      setSelection({ viewVersion: '', ids: [] });
+      setSelection((current) => ({ ...current, ids: [] }));
     }
   }
 
@@ -125,7 +142,7 @@ export function PlayingScreen({
         view={view}
         selectedCardIds={selectedCardIds}
         onToggleCard={toggleCard}
-        onClearSelection={() => setSelection({ viewVersion, ids: [] })}
+        onClearSelection={() => setSelection({ viewVersion, mode, ids: [] })}
         onAction={submit}
         onReturnHome={onReturnHome}
         actionPending={actionPending}

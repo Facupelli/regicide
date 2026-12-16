@@ -1,4 +1,4 @@
-import { evaluatePlaySelection } from '../interaction/selection.ts';
+import { evaluatePlaySelection, selectionMode } from '../interaction/selection.ts';
 import { useGamePresentation } from '../presentation/GamePresentationContext.ts';
 import { gamePresentationAnchor } from '../presentation/game-presentation.types.ts';
 import { PlayingCard } from '../cards/PlayingCard.tsx';
@@ -12,12 +12,7 @@ export function PlayerHand({
   actionsDisabled,
 }: TableProps) {
   const { registerAnchor } = useGamePresentation();
-  const interaction = view.status === 'active' ? view.interaction : null;
-  const canSelect =
-    interaction?.kind === 'turn' ||
-    (interaction?.kind === 'damage-discard' &&
-      interaction.requiredDamage > 0 &&
-      !interaction.canAcceptDefeat);
+  const mode = selectionMode(view);
   const { hand } = view.viewer;
   const count = hand.length;
   return (
@@ -36,7 +31,7 @@ export function PlayerHand({
       {hand.map((card, index) => {
         const selected = selectedCardIds.includes(card.id);
         const candidate =
-          interaction?.kind === 'turn' && selectedCardIds.length && !selected
+          mode === 'attack' && selectedCardIds.length && !selected
             ? evaluatePlaySelection(hand, [...selectedCardIds, card.id])
             : null;
         const position = (2 * index - count + 1) / Math.max(4, count - 1);
@@ -55,7 +50,7 @@ export function PlayerHand({
               selected={selected}
               unavailableReason={candidate?.kind === 'invalid' ? candidate.reason : undefined}
               disabled={actionPending || actionsDisabled}
-              onToggle={canSelect ? () => onToggleCard(card.id) : undefined}
+              onToggle={mode ? () => onToggleCard(card.id) : undefined}
             />
           </div>
         );

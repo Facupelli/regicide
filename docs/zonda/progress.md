@@ -1,6 +1,6 @@
 # Zonda progress
 
-**Next: Step 09 - Visual checkpoint before UX.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
+**Next: Step 11 - Accurate forecasts and safe decisions.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
 
 Update this pointer and the table at the end of each session. A blocked or partially verified step stays open. Never mark an unobserved behavior as verified.
 
@@ -16,7 +16,7 @@ Update this pointer and the table at the end of each session. A blocked or parti
 | 07 | Hand and turn surfaces | Complete |
 | 08 | Overlay, decision and results presentation | Complete |
 | 09 | Visual checkpoint before UX | Pending |
-| 10 | Private planning and selection reconciliation | Pending |
+| 10 | Private planning and selection reconciliation | Complete |
 | 11 | Accurate forecasts and safe decisions | Pending |
 | 12 | Inspection, rules, preferences and accessibility | Pending |
 | 13 | Public history, outcomes and continuity | Pending |
@@ -104,6 +104,13 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - Deferred frames: Reference Card inspection and Controls Game settings need triggers/preferences (12); Controls Confirm yield and Decisions Yield need prompts (11); Decisions Jester selection/confirmation remains 11. Reference Battle history Full game, actor/effect details, winning history, outcome detail, fresh solo and room continuity need 13. Win snapshot has no battle.
 - VERIFIED by the owner: multiplayer Jester choices, victory including awarded rank, co-op defeat and participant layout. The owner approved Step 08.
 - Next: Step 09 only. Review all nine boards and the viewport matrix against the evidence from Steps 02-08. Stop before UX.
+
+### 10 - Private planning and selection reconciliation | Complete
+- Started at `4b6faac`, retaining Step 09 changes to BattleArea, PlayerHand and this file. `apps/web/src/App.tsx` keys the screen by game and viewer. `game/PlayingScreen.tsx`, `game/interaction/selection.ts` and `game/table/PlayerHand.tsx` share waiting/attack selection rules, intersect IDs with each new hand, revalidate and clear incompatible modes or accepted submissions. No transport changes.
+- VERIFIED: `pnpm check`, `git diff --check`, `pnpm verify:http` (50 requests, rerun after surrounding command timed out). Two independent browser tabs. Bruno toggled 10 hearts by click and Space while waiting. Identical network request listings before and after, no Play, Alba still at 0 plays. After Alba played 10 spades, Bruno retained the pressed card and had Play 1 card without autosending.
+- VERIFIED: explicit offline Play showed HTTP 0, kept selection and allowed retry. Only expected disconnected console error. Retry removed the played card, cleared selection and advanced to Jack of Hearts with Bruno still active. Alba's private 7 hearts stayed pressed through that enemy change, a draw from six to seven cards and turn transfer after Bruno's diamond companion + 9 spades. New 7 diamonds unavailable with reason. Reopening restored Alba's turn and one play, no persisted selection. Browser stopped. Did not force a server-side rejection, socket frame capture or out-of-order delivery. No supported way found to remove a waiting player's selected card independently of their action.
+- `../zonda-evidence/step-10/` settled 1x `wait.png`, `turn.png` at 390x844 and `desktop.png` at 1440x900. Compared Turn/Wait with normalized `../zonda-evidence/step-07/wait-ref.png`: same decision and footer placement, centered desktop column. Seven cards rather than four, raised mint selection and gray incompatible options per written override. No reduced-motion emulation available.
+- Next: Step 11 only - accurate forecasts and safe decisions.
 
 ## Entry template for subsequent sessions
 

@@ -140,6 +140,7 @@ function App() {
   if (screen.status === 'playing') {
     return (
       <PlayingScreen
+        key={`${screen.gameId}:${screen.view.viewer.id}`}
         view={screen.view}
         viewVersion={screen.viewVersion}
         sync={screen.sync}
