@@ -304,7 +304,9 @@ export function useGameSession() {
     ) {
       return;
     }
-    agentStatusRequest.current += 1;
+    if (state.status === 'playing') {
+      agentStatusRequest.current += 1;
+    }
     presentation.cancelPresentations();
     dispatch({ type: 'disconnected', gameId, playerToken });
   });
