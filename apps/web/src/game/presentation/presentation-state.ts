@@ -1,11 +1,19 @@
 import type { BattleView, GameEvent, GameView } from '@regicide/protocol';
-import type { PreparedGamePresentation } from './game-presentation.types.ts';
+import type {
+  PreparedDiamondCardsDrawn,
+  PreparedGamePresentation,
+} from './game-presentation.types.ts';
+import { dealTiming } from './motion.ts';
 
 export type PileCounts = Readonly<{ discardCount: number; tavernCount: number }>;
 export type DisplayCounts = PileCounts & {
   handCounts: Readonly<Record<string, number>> | null;
 };
-type Milestone = Readonly<{ key: string; counts: DisplayCounts }>;
+type Milestone = Readonly<{
+  key: string;
+  counts: DisplayCounts;
+  revealHandCards?: readonly string[];
+}>;
 export type PresentationEntry = Readonly<{
   previousBattle: BattleView;
   presentation: PreparedGamePresentation;
@@ -121,9 +129,24 @@ export function prepareEntries(
       tavernDelta: number,
       playerId?: string,
       handDelta = 0,
+      revealHandCards?: readonly string[],
     ) => {
       change(discardDelta, tavernDelta, playerId, handDelta);
-      milestones.push({ key, counts });
+      milestones.push({ key, counts, ...(revealHandCards && { revealHandCards }) });
+    };
+    const addDeal = (deal: PreparedDiamondCardsDrawn) => {
+      consumed.add(deal.eventId);
+      const lastLocal = deal.recipients.findLastIndex(({ id }) => id === deal.localPlayerId);
+      for (const { kind, index, key } of dealTiming(deal.recipients.length).milestones) {
+        const { id, localCard } = deal.recipients[index]!;
+        if (kind === 'depart') {
+          add(key, 0, -1);
+        } else {
+          const fallback = index === lastLocal ? deal.unmatchedLocalCardIds : undefined;
+          const reveal = localCard ? [localCard.id] : fallback;
+          add(key, 0, 0, id, 1, reveal);
+        }
+      }
     };
     switch (presentation.type) {
       case 'cardsPlayed':
@@ -135,8 +158,7 @@ export function prepareEntries(
         add('hearts', -presentation.recoveredCount, presentation.recoveredCount);
         break;
       case 'diamondCardsDrawn':
-        consumed.add(presentation.eventId);
-        presentation.recipients.forEach((id, index) => add(`deal:${index}`, 0, -1, id, 1));
+        addDeal(presentation);
         break;
       case 'cardsDiscardedForDamage':
         consumed.add(presentation.eventId);
@@ -156,10 +178,7 @@ export function prepareEntries(
           );
         }
         if (presentation.diamondCardsDrawn) {
-          consumed.add(presentation.diamondCardsDrawn.eventId);
-          presentation.diamondCardsDrawn.recipients.forEach((id, index) =>
-            add(`deal:${index}`, 0, -1, id, 1),
-          );
+          addDeal(presentation.diamondCardsDrawn);
         }
         add('departure', 0, 0);
         add(

@@ -5,7 +5,9 @@ export const duration = {
   deselection: 0.12,
   redistribution: 0.22,
   flight: 0.32,
-  shortFlight: 0.24,
+  dealFlight: 0.3,
+  dealStagger: 0.07,
+  dealSequence: 1.1,
   stagger: 0.055,
   discardFlight: 0.28,
   discardStagger: 0.04,
@@ -25,6 +27,31 @@ export const easing = {
 
 export function transformAt(base: CardGeometry, target: CardGeometry) {
   return `translate(${target.centerX - base.centerX}px, ${target.centerY - base.centerY}px) rotate(${target.rotation}deg) scale(${target.width / base.width}, ${target.height / base.height})`;
+}
+
+export function dealTiming(count: number) {
+  const step = Math.min(
+    duration.dealStagger,
+    (duration.dealSequence - duration.dealFlight) / Math.max(1, count - 1),
+  );
+  const timing = stagger(0, count, duration.dealFlight, step);
+  const flights = Array.from({ length: count }, (_, index) => ({
+    departure: {
+      kind: 'depart' as const,
+      index,
+      at: timing.departure(index),
+      key: `deal:depart:${index}`,
+    },
+    arrival: {
+      kind: 'arrive' as const,
+      index,
+      at: timing.arrival(index),
+      key: `deal:arrive:${index}`,
+    },
+  }));
+  const milestones = flights.flatMap(({ departure, arrival }) => [departure, arrival]);
+  milestones.sort((a, b) => a.at - b.at);
+  return { flights, milestones, end: timing.end };
 }
 
 export function stagger(

@@ -36,8 +36,9 @@ export type PreparedHeartsRecovery = {
 export type PreparedDiamondCardsDrawn = {
   type: 'diamondCardsDrawn';
   eventId: number;
-  recipients: readonly string[];
+  recipients: readonly { id: string; localCard: Card | null }[];
   localPlayerId: string;
+  unmatchedLocalCardIds: readonly string[];
   fallbackDestinations: Readonly<Record<string, Center | null>>;
 };
 export type PreparedEnemyDefeatSequence = {

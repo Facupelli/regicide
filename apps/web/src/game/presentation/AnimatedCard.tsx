@@ -10,33 +10,44 @@ export type Appearance = { card?: Card; played?: boolean; covered?: boolean; rec
 export function PlacementCard({
   card,
   geometry,
-  landed,
+  hidden,
   kind,
 }: {
-  card: Card;
+  card: Card | null;
   geometry: CardGeometry;
-  landed: boolean;
-  kind: 'placement' | 'damageDiscard';
+  hidden: boolean;
+  kind: 'placement' | 'damageDiscard' | 'deal';
 }) {
   return (
     <div
       className="absolute overflow-hidden rounded-[7%/5%] bg-card shadow-md [container-type:inline-size]"
-      style={{ ...placementStyle(geometry), visibility: landed ? 'hidden' : undefined }}
+      style={{ ...placementStyle(geometry), visibility: hidden ? 'hidden' : undefined }}
     >
-      <img className="size-full" src={artwork(card)} alt="" />
-      {kind === 'damageDiscard' ? (
+      <img
+        className="size-full"
+        src={artwork(kind === 'deal' ? undefined : (card ?? undefined))}
+        alt=""
+      />
+      {kind === 'deal' && card && (
+        <img
+          data-landing-face=""
+          className="absolute inset-0 size-full opacity-0"
+          src={artwork(card)}
+          alt=""
+        />
+      )}
+      {kind === 'damageDiscard' && (
         <img
           data-landing-face=""
           className="absolute inset-0 size-full opacity-0"
           src={artwork()}
           alt=""
         />
-      ) : (
-        card.kind !== 'jester' && (
-          <div data-landing-face="" className="absolute inset-0 opacity-0 [--play-width:100cqw]">
-            <BattlefieldIndex card={card} />
-          </div>
-        )
+      )}
+      {kind === 'placement' && card && card.kind !== 'jester' && (
+        <div data-landing-face="" className="absolute inset-0 opacity-0 [--play-width:100cqw]">
+          <BattlefieldIndex card={card} />
+        </div>
       )}
     </div>
   );

@@ -11,12 +11,41 @@ export function prepare(
   events: readonly GameEvent[],
   localPlayerId: string,
   previous: GameView,
+  incoming: GameView,
   measure: Measure,
 ) {
   const prepared: PreparedGamePresentation[] = [];
   if (previous.status !== 'active') {
     return prepared;
   }
+  const removedLocalIds = new Set<string>();
+  let localDrawCount = 0;
+  let lastLocalDraw: number | undefined;
+  for (const event of events) {
+    if (event.type === 'diamondCardsDrawn') {
+      const count = event.recipientIds.filter((id) => id === localPlayerId).length;
+      if (count) {
+        localDrawCount += count;
+        lastLocalDraw = event.id;
+      }
+    } else if (
+      (event.type === 'cardsPlayed' || event.type === 'cardsDiscardedForDamage') &&
+      event.playerId === localPlayerId
+    ) {
+      for (const card of event.cards) {
+        removedLocalIds.add(card.id);
+      }
+    }
+  }
+  const retainedIds = new Set(
+    previous.viewer.hand.filter((card) => !removedLocalIds.has(card.id)).map((card) => card.id),
+  );
+  const drawnCards =
+    incoming.viewer.id === localPlayerId && previous.viewer.id === localPlayerId
+      ? incoming.viewer.hand.filter((card) => !retainedIds.has(card.id))
+      : [];
+  const matchedDraws = drawnCards.length === localDrawCount;
+  let localDrawIndex = 0;
   const covered = new Set(
     previous.battle.plays.flatMap((play) =>
       play.kind === 'attack' ? play.cards.slice(0, -1).map((card) => card.id) : [],
@@ -68,8 +97,13 @@ export function prepare(
       diamondCardsDrawn = {
         type: draw.type,
         eventId: draw.id,
-        recipients: draw.recipientIds,
+        recipients: draw.recipientIds.map((id) => ({
+          id,
+          localCard: id === localPlayerId && matchedDraws ? drawnCards[localDrawIndex++]! : null,
+        })),
         localPlayerId,
+        unmatchedLocalCardIds:
+          !matchedDraws && draw.id === lastLocalDraw ? drawnCards.map((card) => card.id) : [],
         fallbackDestinations: Object.fromEntries(
           [...new Set(draw.recipientIds)].map((id) => [
             id,

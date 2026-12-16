@@ -10,12 +10,14 @@ import { cardSequence } from './timelines/card-sequence.ts';
 
 export const AnimationOverlay = memo(function AnimationOverlay({
   entry,
+  step,
   measure,
   onArrival,
   onComplete,
   onCancel,
 }: {
   entry: PresentationEntry;
+  step: number;
   measure: Measure;
   onArrival: (entry: PresentationEntry, key: string) => void;
   onComplete: (entry: PresentationEntry) => void;
@@ -57,12 +59,23 @@ export const AnimationOverlay = memo(function AnimationOverlay({
         ]);
         const face = element.querySelector('[data-landing-face]');
         if (face) {
-          const crossfade = (end - start) * 0.3;
+          const crossfade = (end - start) * (flight.kind === 'deal' ? 0.25 : 0.3);
           sequence.push([
             face,
             { opacity: [0, 1] },
             { at: end - crossfade, duration: crossfade, ease: 'linear' },
           ]);
+        }
+        if (flight.kind === 'deal') {
+          if (flight.remote) {
+            const fade = (end - start) * 0.2;
+            sequence.push([
+              element,
+              { opacity: [1, 0] },
+              { at: end - fade, duration: fade, ease: 'linear' },
+            ]);
+          }
+          return;
         }
         appendArrival(
           sequence,
@@ -96,7 +109,7 @@ export const AnimationOverlay = memo(function AnimationOverlay({
       sequence.push([element, { opacity: [0, 1] }, { at: visibleFrom, duration: 0.001 }]);
       sequence.push([element, { opacity: [1, 0] }, { at: end, duration: fade || 0.001 }]);
     });
-    for (const { at, key } of plan.arrivals) {
+    for (const { at, key, timing } of plan.arrivals) {
       appendArrival(
         sequence,
         at,
@@ -105,7 +118,7 @@ export const AnimationOverlay = memo(function AnimationOverlay({
             onArrival(entry, key);
           }
         },
-        entry.presentation.type === 'cardsDiscardedForDamage' ? 'end' : 'start',
+        timing ?? (entry.presentation.type === 'cardsDiscardedForDamage' ? 'end' : 'start'),
       );
     }
     if (!sequence.length) {
@@ -130,6 +143,7 @@ export const AnimationOverlay = memo(function AnimationOverlay({
       controls.stop();
     };
   }, [entry, plan, measure, scope, animate, onArrival, onComplete, onCancel]);
+  const reached = new Set(entry.milestones.slice(0, step).map(({ key }) => key));
   return (
     <div
       aria-hidden="true"
@@ -144,7 +158,11 @@ export const AnimationOverlay = memo(function AnimationOverlay({
               card={flight.card}
               kind={flight.kind}
               geometry={flight.from}
-              landed={landed.has(index)}
+              hidden={
+                flight.kind === 'deal'
+                  ? !reached.has(flight.departureKey) || reached.has(flight.arrivalKey)
+                  : landed.has(index)
+              }
             />
           ) : (
             <AnimatedCard key={index} appearance={flight.appearance} geometry={flight.from} />

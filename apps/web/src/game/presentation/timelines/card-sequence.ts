@@ -8,7 +8,7 @@ import {
   type PreparedDiamondCardsDrawn,
   type PreparedHeartsRecovery,
 } from '../game-presentation.types.ts';
-import { duration, stagger } from '../motion.ts';
+import { dealTiming, duration, stagger } from '../motion.ts';
 
 type Flight = {
   from: CardGeometry;
@@ -18,6 +18,13 @@ type Flight = {
 } & (
   | { kind: 'placement' | 'damageDiscard'; card: Card; arrivalKey: string | undefined }
   | { kind: 'transfer'; appearance: Appearance; visibleFrom: number; fade: number }
+  | {
+      kind: 'deal';
+      card: Card | null;
+      remote: boolean;
+      departureKey: string;
+      arrivalKey: string;
+    }
 );
 
 function groupSlot(target: CardGeometry | null, index: number, count: number) {
@@ -32,7 +39,7 @@ function groupSlot(target: CardGeometry | null, index: number, count: number) {
 export function cardSequence(presentation: PreparedGamePresentation, measure: Measure) {
   const flights: Flight[] = [];
   const battlefield: Flight[] = [];
-  const arrivals: { key: string; at: number }[] = [];
+  const arrivals: { key: string; at: number; timing?: 'end' }[] = [];
   const discard = measure(anchor.discard);
   const tavern = measure(anchor.tavern);
   function fly(
@@ -75,29 +82,36 @@ export function cardSequence(presentation: PreparedGamePresentation, measure: Me
     return at + 0.2;
   }
   function deal(effect: PreparedDiamondCardsDrawn, start: number) {
-    const timing = stagger(
-      start,
-      effect.recipients.length,
-      effect.recipients.length >= 7 ? duration.shortFlight : duration.flight,
-    );
-    effect.recipients.forEach((id, index) => {
-      const point =
-        measure(id === effect.localPlayerId ? anchor.localHand : anchor.player(id)) ??
-        effect.fallbackDestinations[id] ??
-        null;
-      const at = timing.arrival(index);
-      fly(
-        {},
-        tavern,
-        centeredAt(tavern, point),
-        timing.departure(index),
-        at,
-        timing.departure(index),
-        0.08,
-      );
-      arrivals.push({ key: `deal:${index}`, at });
-    });
-    return timing.end;
+    const timing = dealTiming(effect.recipients.length);
+    if (tavern) {
+      timing.flights.forEach(({ departure, arrival }, index) => {
+        const { id, localCard } = effect.recipients[index]!;
+        const remote = id !== effect.localPlayerId;
+        const slot = localCard && measure(anchor.card(localCard.id));
+        const point =
+          measure(remote ? anchor.player(id) : anchor.localHand) ??
+          effect.fallbackDestinations[id] ??
+          null;
+        const to = slot || centeredAt(tavern, point);
+        if (to) {
+          flights.push({
+            kind: 'deal',
+            card: slot ? localCard : null,
+            remote,
+            from: tavern,
+            to,
+            start: start + departure.at,
+            end: start + arrival.at,
+            departureKey: departure.key,
+            arrivalKey: arrival.key,
+          });
+        }
+      });
+    }
+    for (const { kind, key, at } of timing.milestones) {
+      arrivals.push({ key, at: start + at, ...(kind === 'arrive' && { timing: 'end' }) });
+    }
+    return start + timing.end;
   }
   switch (presentation.type) {
     case 'cardsPlayed': {

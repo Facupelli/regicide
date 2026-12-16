@@ -98,7 +98,7 @@ export function PlayerHand({
   actionPending,
   actionsDisabled,
 }: TableProps) {
-  const { registerAnchor, handRedistributionView } = useGamePresentation();
+  const { registerAnchor, handRedistributionView, hiddenHandCards } = useGamePresentation();
   const { reduced, systemReduced } = usePreferences();
   const mode = selectionMode(view);
   const { hand } = view.viewer;
@@ -141,6 +141,7 @@ export function PlayerHand({
               <PlayingCard
                 card={card}
                 variant="hand"
+                invisible={hiddenHandCards.has(card.id)}
                 elementRef={(element) =>
                   registerAnchor(gamePresentationAnchor.card(card.id), element)
                 }

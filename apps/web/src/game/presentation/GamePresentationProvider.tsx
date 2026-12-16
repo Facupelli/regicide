@@ -78,7 +78,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
               views.previous,
               views.incoming,
               events,
-              prepare(events, localPlayerId, views.previous, measure),
+              prepare(events, localPlayerId, views.previous, views.incoming, measure),
             )
           : null;
       flushSync(() => {
@@ -115,6 +115,14 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
     const milestone = active?.milestones[queue.step - 1];
     const counts = milestone?.counts ?? active?.baseline ?? null;
     const hiddenBattleCards = new Set<string>();
+    const hiddenHandCards = new Set<string>();
+    queue.entries.forEach((entry, index) => {
+      for (const { revealHandCards } of entry.milestones.slice(index === 0 ? queue.step : 0)) {
+        for (const id of revealHandCards ?? []) {
+          hiddenHandCards.add(id);
+        }
+      }
+    });
     let displayedEnemy: GamePresentationContextValue['displayedEnemy'] = null;
     if (active?.presentation.type === 'cardsPlayed') {
       for (const { card } of active.presentation.cards.slice(queue.step)) {
@@ -134,8 +142,10 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
       handRedistributionView,
       displayedPiles: counts,
       damageDiscardInFlight: active?.presentation.type === 'cardsDiscardedForDamage',
+      diamondDealInFlight: milestone?.key.startsWith('deal:') ?? false,
       displayedHandCounts: counts?.handCounts ?? null,
       hiddenBattleCards,
+      hiddenHandCards,
       displayedEnemy,
       presentUpdate,
       switchSession,
@@ -143,7 +153,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
     };
   }, [
     active,
-    queue.step,
+    queue,
     registerAnchor,
     handRedistributionView,
     presentUpdate,
@@ -158,6 +168,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
           <AnimationOverlay
             key={`${active.gameId}:${active.revision}:${active.presentation.eventId}`}
             entry={active}
+            step={queue.step}
             measure={measure}
             onArrival={onArrival}
             onComplete={onComplete}

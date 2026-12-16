@@ -10,9 +10,11 @@ export type GamePresentationContextValue = {
     rotation?: number,
   ) => void;
   hiddenBattleCards: ReadonlySet<string>;
+  hiddenHandCards: ReadonlySet<string>;
   displayedEnemy: BattleView | 'departed' | null;
   displayedPiles: PileCounts | null;
   damageDiscardInFlight: boolean;
+  diamondDealInFlight: boolean;
   handRedistributionView: GameView | null;
   displayedHandCounts: Readonly<Record<string, number>> | null;
   cancelPresentations: () => void;
