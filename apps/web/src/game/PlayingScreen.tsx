@@ -139,6 +139,7 @@ export function PlayingScreen({
         </details>
       )}
       <GameTable
+        viewVersion={viewVersion}
         view={view}
         selectedCardIds={selectedCardIds}
         onToggleCard={toggleCard}

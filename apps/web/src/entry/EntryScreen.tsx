@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { HowToPlay } from '../game/HowToPlay.tsx';
 import { NicknameForm } from './NicknameForm.tsx';
 import { Wordmark } from './Wordmark.tsx';
 
@@ -17,7 +17,6 @@ export function EntryScreen({
   onOpenAiSettings: () => void;
   aiSummary: string | null;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   return (
     <main className="flex min-h-(--screen-height) flex-col bg-panel text-card">
       <Wordmark />
@@ -45,9 +44,7 @@ export function EntryScreen({
       </div>
       <footer className="mx-5 mt-auto border-t border-[#403d37] pt-[18px] pb-[33px] text-center font-bold">
         <div className="-mx-5 grid grid-cols-[1fr_1px_1fr] items-center">
-          <button className="min-h-11 cursor-pointer" onClick={() => dialog.current?.showModal()}>
-            How to play
-          </button>
+          <HowToPlay />
           <span className="h-6 bg-[#625247]" />
           <button
             className="min-h-11 cursor-pointer disabled:opacity-50"
@@ -59,43 +56,6 @@ export function EntryScreen({
         </div>
         {aiSummary && <p className="mt-2 text-sm font-normal text-muted-foreground">{aiSummary}</p>}
       </footer>
-      <dialog
-        ref={dialog}
-        aria-labelledby="rules-title"
-        className="m-auto w-full max-w-[480px] rounded-2xl bg-panel text-card backdrop:bg-black/70"
-      >
-        <form
-          method="dialog"
-          className="sticky top-0 flex items-center justify-between bg-header px-5 py-2"
-        >
-          <h2 id="rules-title" className="text-2xl">
-            How to play
-          </h2>
-          <button className="min-h-11 cursor-pointer font-bold">Close</button>
-        </form>
-        <div className="space-y-4 p-5">
-          <p>Defeat all 12 enemies together. If anyone cannot cover an attack, everyone loses.</p>
-          <h3 className="text-xl">Play a card</h3>
-          <p>
-            Attack for its value. You can combine matching numbers up to a total of 10, or pair a
-            card with an Animal Companion worth 1.
-          </p>
-          <h3 className="text-xl">Apply its suit</h3>
-          <p>
-            Hearts return discarded cards to the Tavern. Diamonds draw cards. Clubs double damage.
-            Spades reduce enemy attack. The enemy blocks its own suit.
-          </p>
-          <h3 className="text-xl">Resolve the attack</h3>
-          <p>
-            If the enemy falls, play again. Deal exactly its remaining health to put it on top of
-            the Tavern deck.
-          </p>
-          <p>
-            Otherwise, discard cards worth at least the remaining attack. Yielding skips your
-            attack, not the enemy’s.
-          </p>
-        </div>
-      </dialog>
     </main>
   );
 }

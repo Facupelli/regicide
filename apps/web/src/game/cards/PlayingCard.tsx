@@ -1,20 +1,10 @@
 import type { Card } from '@regicide/protocol';
-import deck from './deck.json';
+import { useContext, useEffect, useRef } from 'react';
+import { InspectCard } from '../table/sheet-context.ts';
+import { assets, artwork } from './artwork.ts';
 import { cardLabel } from './card-label.ts';
 
 type CardVariant = 'hand' | 'enemy' | 'played' | 'pile';
-
-const assets = `${import.meta.env.BASE_URL}zonda/`;
-
-function artwork(card?: Card) {
-  if (!card) {
-    return deck.back;
-  }
-  if (card.kind === 'jester') {
-    return deck.jester;
-  }
-  return deck[card.suit][card.kind === 'animal' ? 'ace' : card.rank];
-}
 
 const sizes: Record<CardVariant, string> = {
   hand: 'w-[var(--hand-card-width,72px)] shrink-0',
@@ -69,6 +59,22 @@ export function PlayingCard({
   onToggle?: (() => void) | undefined;
   elementRef?: (element: HTMLElement | null) => void;
 }) {
+  const inspect = useContext(InspectCard);
+  const timer = useRef<number | undefined>(undefined);
+  const held = useRef(false);
+  function cancelHold() {
+    window.clearTimeout(timer.current);
+  }
+  useEffect(() => cancelHold, [card?.id]);
+  function open(button: HTMLButtonElement) {
+    cancelHold();
+    if (!card || !inspect || !button.isConnected) {
+      return;
+    }
+    held.current = true;
+    button.focus({ preventScroll: true });
+    inspect(card);
+  }
   const name = card ? cardLabel(card) : (label ?? 'Card back');
   let state: keyof typeof cardStates = 'normal';
   if (selected) {
@@ -94,22 +100,59 @@ export function PlayingCard({
     variant === 'played' && card && card.kind !== 'jester' ? (
       <BattlefieldIndex card={card} />
     ) : (
-      <img src={`${assets}${artwork(card)}`} className="size-full" alt="" draggable={false} />
+      <img src={artwork(card)} className="size-full" alt="" draggable={false} />
     );
 
-  if (onToggle) {
+  if (onToggle || (inspect && card && variant !== 'pile')) {
     return (
       <button
         ref={elementRef}
         type="button"
-        className={classes}
-        data-verify={variant === 'hand' && card ? 'hand-card' : undefined}
+        className={`${classes} select-none [-webkit-touch-callout:none]`}
+        data-verify={`${variant === 'played' ? 'current-play' : variant}-card`}
+        aria-keyshortcuts="I"
+        aria-description="Hold, right-click or press I to inspect"
+        onPointerDown={(event) => {
+          held.current = false;
+          cancelHold();
+          const button = event.currentTarget;
+          if (event.button === 0 && event.isPrimary) {
+            timer.current = window.setTimeout(() => open(button), 500);
+          }
+        }}
+        onPointerLeave={cancelHold}
+        onPointerUp={cancelHold}
+        onPointerCancel={cancelHold}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          open(event.currentTarget);
+        }}
+        onKeyDown={(event) => {
+          if (
+            event.key.toLowerCase() === 'i' &&
+            !event.altKey &&
+            !event.ctrlKey &&
+            !event.metaKey
+          ) {
+            event.preventDefault();
+            open(event.currentTarget);
+          }
+        }}
         aria-label={`${name}${unavailableReason ? `, unavailable: ${unavailableReason}` : ''}`}
-        aria-pressed={selected}
+        aria-pressed={onToggle ? selected : undefined}
         aria-disabled={Boolean(unavailableReason) || disabled}
         disabled={disabled}
-        onClick={() => {
-          if (!unavailableReason && !disabled) {
+        onClick={(event) => {
+          if (held.current && event.detail) {
+            return;
+          }
+          if (!onToggle) {
+            open(event.currentTarget);
+            return;
+          }
+          if (unavailableReason) {
+            event.currentTarget.focus();
+          } else if (!disabled) {
             onToggle();
           }
         }}

@@ -377,12 +377,57 @@ function cardsInPlay(play: HistoricalPlay): readonly (AttackCard | JesterCard)[]
   return assertNever(play);
 }
 
-function playAttackValue(play: AttackPlay): number {
+type PlayedAttack = { kind: 'attack'; cards: readonly AttackCard[] };
+type PublicBattle = Pick<Battle, 'enemy' | 'damageDealt'> & {
+  plays: readonly (PlayedAttack | { kind: 'jester' })[];
+};
+
+function playAttackValue(play: PlayedAttack): number {
   return play.cards.reduce((total, card) => total + attackValue(card), 0);
 }
 
-function playSuits(play: AttackPlay): ReadonlySet<Suit> {
+function playSuits(play: PlayedAttack): ReadonlySet<Suit> {
   return new Set(play.cards.map((card) => card.suit));
+}
+
+function immediatePowers(battle: PublicBattle, play: AttackPlay) {
+  const suits = playSuits(play);
+  const value = playAttackValue(play);
+  return {
+    heal: suits.has('hearts') && suitPowerActive(battle, 'hearts') ? value : 0,
+    draw: suits.has('diamonds') && suitPowerActive(battle, 'diamonds') ? value : 0,
+  };
+}
+
+/** Requires only public counts before the play, never the contents of a hidden pile. */
+export function previewAttack(
+  battle: PublicBattle,
+  play: AttackPlay,
+  counts: {
+    handSizes: readonly number[];
+    tavern: number;
+    discard: number;
+  },
+) {
+  const { heal, draw } = immediatePowers(battle, play);
+  const recovered = Math.min(heal, counts.discard);
+  const limit = maxHandSize(counts.handSizes.length);
+  const capacity = counts.handSizes.reduce((sum, size) => sum + limit - size, play.cards.length);
+  const drawn = Math.min(draw, counts.tavern + recovered, capacity);
+  const after = { ...battle, plays: [...battle.plays, play] };
+  const { remaining, defeat } = attackResult(after, play);
+  const shield = activeShield(after);
+  const suits = playSuits(play);
+  return {
+    remaining,
+    defeat,
+    incoming: defeat ? 0 : retaliationDamage(enemyAttack(battle.enemy), shield),
+    recovered: heal ? recovered : null,
+    drawn: draw ? drawn : null,
+    shield: suits.has('spades') && suitPowerActive(after, 'spades') ? shield : null,
+    doubled: suits.has('clubs') && suitPowerActive(after, 'clubs'),
+    blocked: suits.has(battle.enemy.suit) && !immunityCancelled(battle),
+  };
 }
 
 function resolveImmediateSuitPower(
@@ -391,17 +436,16 @@ function resolveImmediateSuitPower(
 ): Readonly<{ world: World; outcomes: readonly DomainOutcome[] }> {
   let result = world;
   const outcomes: DomainOutcome[] = [];
-  const suits = playSuits(play);
-  const value = playAttackValue(play);
-  if (suits.has('hearts') && suitPowerActive(result.battle, 'hearts')) {
-    const heal = resolveHeartHeal(result, value);
+  const powers = immediatePowers(world.battle, play);
+  if (powers.heal) {
+    const heal = resolveHeartHeal(result, powers.heal);
     result = heal.world;
     if (heal.recoveredCount > 0) {
       outcomes.push({ kind: 'hearts-recovered', count: heal.recoveredCount });
     }
   }
-  if (suits.has('diamonds') && suitPowerActive(result.battle, 'diamonds')) {
-    const draw = resolveDiamondDraw(result, value);
+  if (powers.draw) {
+    const draw = resolveDiamondDraw(result, powers.draw);
     result = draw.world;
     if (draw.recipientIds.length > 0) {
       outcomes.push({ kind: 'diamonds-drawn', recipientIds: draw.recipientIds });
@@ -458,15 +502,18 @@ function resolveDiamondDraw(
   return { world: { ...world, players, tavern: world.tavern.slice(drawn) }, recipientIds };
 }
 
+function attackResult(battle: PublicBattle, play: AttackPlay) {
+  const damageDealt = battle.damageDealt + attackDamage(battle, play);
+  const health = enemyHealth(battle.enemy);
+  let defeat: DefeatKind | null = null;
+  if (damageDealt >= health) defeat = damageDealt === health ? 'exact' : 'overkill';
+  return { damageDealt, remaining: Math.max(0, health - damageDealt), defeat };
+}
+
 function resolveAfterPlay(world: World, play: AttackPlay): TransitionResult {
   const { battle } = world;
-  const damageDealt = battle.damageDealt + attackDamage(battle, play);
-  if (damageDealt > enemyHealth(battle.enemy)) {
-    return resolveEnemyDefeat(world, 'overkill');
-  }
-  if (damageDealt === enemyHealth(battle.enemy)) {
-    return resolveEnemyDefeat(world, 'exact');
-  }
+  const { damageDealt, defeat } = attackResult(battle, play);
+  if (defeat) return resolveEnemyDefeat(world, defeat);
 
   return {
     state: resolveRetaliation({ ...world, battle: { ...battle, damageDealt } }),
@@ -491,8 +538,26 @@ export function canAcceptDefeat(state: Extract<GameState, { kind: 'active' }>): 
   return canAcceptDefeatForPlayer(state.world, player, state.decision.requiredDamage);
 }
 
+function retaliationDamage(attack: number, shield: number) {
+  return Math.max(0, attack - shield);
+}
+
+export function previewYield(
+  battle: { enemyAttack: number; shield: number },
+  hand: readonly Card[],
+  soloJesterAvailable: boolean,
+) {
+  const incoming = retaliationDamage(battle.enemyAttack, battle.shield);
+  const defense = hand.reduce((sum, card) => sum + damageDiscardValue(card), 0);
+  const shortfall = Math.max(0, incoming - defense);
+  return { incoming, defense, shortfall, fatal: shortfall > 0 && !soloJesterAvailable };
+}
+
 function resolveRetaliation(world: World): GameState {
-  const requiredDamage = Math.max(0, enemyAttack(world.battle.enemy) - activeShield(world.battle));
+  const requiredDamage = retaliationDamage(
+    enemyAttack(world.battle.enemy),
+    activeShield(world.battle),
+  );
   if (requiredDamage === 0 && !hasSoloJester(world)) {
     return enterTurn({ ...world, currentPlayer: nextPlayer(world) });
   }
@@ -565,20 +630,20 @@ function attackValue(card: AttackCard | JesterCard): number {
   return card.rank;
 }
 
-function attackDamage(battle: Battle, play: AttackPlay): number {
+function attackDamage(battle: PublicBattle, play: AttackPlay): number {
   const value = playAttackValue(play);
   return playSuits(play).has('clubs') && suitPowerActive(battle, 'clubs') ? value * 2 : value;
 }
 
-function suitPowerActive(battle: Battle, suit: Suit): boolean {
+function suitPowerActive(battle: PublicBattle, suit: Suit): boolean {
   return suit !== battle.enemy.suit || immunityCancelled(battle);
 }
 
-function immunityCancelled(battle: Battle): boolean {
+function immunityCancelled(battle: PublicBattle): boolean {
   return battle.plays.some((play) => play.kind === 'jester');
 }
 
-function activeShield(battle: Battle): number {
+function activeShield(battle: PublicBattle): number {
   if (!suitPowerActive(battle, 'spades')) return 0;
   return battle.plays.reduce((total, play) => {
     switch (play.kind) {

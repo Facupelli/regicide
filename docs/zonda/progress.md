@@ -1,6 +1,6 @@
 # Zonda progress
 
-**Next: Step 11 - Accurate forecasts and safe decisions.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
+**Next: Resume Step 12 - finish gesture, motion and zoom verification.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
 
 Update this pointer and the table at the end of each session. A blocked or partially verified step stays open. Never mark an unobserved behavior as verified.
 
@@ -15,10 +15,10 @@ Update this pointer and the table at the end of each session. A blocked or parti
 | 06 | Table, enemy and battlefield | Complete |
 | 07 | Hand and turn surfaces | Complete |
 | 08 | Overlay, decision and results presentation | Complete |
-| 09 | Visual checkpoint before UX | Pending |
+| 09 | Visual checkpoint before UX | Complete |
 | 10 | Private planning and selection reconciliation | Complete |
-| 11 | Accurate forecasts and safe decisions | Pending |
-| 12 | Inspection, rules, preferences and accessibility | Pending |
+| 11 | Accurate forecasts and safe decisions | Complete |
+| 12 | Inspection, rules, preferences and accessibility | In progress |
 | 13 | Public history, outcomes and continuity | Pending |
 | 14 | Final verification and polish | Pending |
 
@@ -105,12 +105,40 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - VERIFIED by the owner: multiplayer Jester choices, victory including awarded rank, co-op defeat and participant layout. The owner approved Step 08.
 - Next: Step 09 only. Review all nine boards and the viewport matrix against the evidence from Steps 02-08. Stop before UX.
 
+### 09 - Visual checkpoint before UX | Complete
+
+- Started clean at `4b6faac`. In `apps/web/src/game/table/`, `BattleArea.tsx` now shrinks the reserved field from 166 to 106px on short screens and keeps the latest play visible on resize. `PlayerHand.tsx` uses the smaller fan through 760px height. No new tests. `pnpm check`, `pnpm --filter web build` and `git diff --check` passed.
+- VERIFIED live solo: all three font faces loaded. Before, 360x740 and 1366x768 required 813 and 819px page height. After, both fit exactly. Selected and played 10 diamonds, Jack of Spades fell to 10/20, Tavern 31, defense 0/10 with disabled Discard. No console errors. Browser stopped.
+- Paths below relative to `../zonda-evidence/`. `step-09/boards.jpg` summarizes all nine packet PNGs; `live.jpg` summarizes prior captures (06 lower controls superseded). `step-09/{360,laptop}.png` before, `{360-fixed,laptop-fixed,played}.png` after. `320.png` full-page 320x568 requires scrolling, eight exposed indices; `menu.png` Players. `430.png` 430x932 and `tablet.png` 768x1024 show centered fan and column. `zoom.png` 720x450 DPR2 layout equivalent, focused Close and visible footer; landscape scrolling in `step-08/short.png`. Settled 1x otherwise. No native zoom, reduced-motion emulation, physical keyboard inset or notched device check.
+- Home and invitation `step-04/{home,invite}.png`: scene and action baselines align, visible focus. Lobby host and guest `step-05/{host,guest}.png`: matching crop and seats, expanded Copy without native Share. Prior long-name and reduced keyboard-height checks in 04-05.
+- Board one row `step-06/play.png`, `step-09/played.png`: grouped pair and single compact play, counts legible. Board two rows: owner verified wrapping and overflow in 06 but no matching live capture. Desktop `step-09/wide.png` vs `step-06/desktop.png`: centered single column, different battle density. Turn attack/defense/wait `step-07/compare.png`, `step-09/defense-pair.png` normalized 390x844: action y770, stats slightly higher and coverage slightly lower, gray unavailable cards. Private wait planning 10, forecasts 11.
+- Decisions Jester `step-06/jester.png` predates 08; owner verified direct choices in 08. Selected target and confirmation, Decisions lethal Yield and Controls normal Yield need 11. Controls settings and Reference inspection need 12; Players is not settings. Reference History and Results defeat `step-08/comparison.png`: similar sheet edge, moon and markers, solo content and one exit. Full history, details and continuity need 13. Results victory owner verified in 08 but no live crop in evidence.
+- VERIFIED by the owner: remaining two-row battlefield and victory comparisons. The owner approved closing the Step 09 visual gate.
+- Next: Step 10 only - private planning and selection reconciliation.
+
 ### 10 - Private planning and selection reconciliation | Complete
 - Started at `4b6faac`, retaining Step 09 changes to BattleArea, PlayerHand and this file. `apps/web/src/App.tsx` keys the screen by game and viewer. `game/PlayingScreen.tsx`, `game/interaction/selection.ts` and `game/table/PlayerHand.tsx` share waiting/attack selection rules, intersect IDs with each new hand, revalidate and clear incompatible modes or accepted submissions. No transport changes.
 - VERIFIED: `pnpm check`, `git diff --check`, `pnpm verify:http` (50 requests, rerun after surrounding command timed out). Two independent browser tabs. Bruno toggled 10 hearts by click and Space while waiting. Identical network request listings before and after, no Play, Alba still at 0 plays. After Alba played 10 spades, Bruno retained the pressed card and had Play 1 card without autosending.
 - VERIFIED: explicit offline Play showed HTTP 0, kept selection and allowed retry. Only expected disconnected console error. Retry removed the played card, cleared selection and advanced to Jack of Hearts with Bruno still active. Alba's private 7 hearts stayed pressed through that enemy change, a draw from six to seven cards and turn transfer after Bruno's diamond companion + 9 spades. New 7 diamonds unavailable with reason. Reopening restored Alba's turn and one play, no persisted selection. Browser stopped. Did not force a server-side rejection, socket frame capture or out-of-order delivery. No supported way found to remove a waiting player's selected card independently of their action.
 - `../zonda-evidence/step-10/` settled 1x `wait.png`, `turn.png` at 390x844 and `desktop.png` at 1440x900. Compared Turn/Wait with normalized `../zonda-evidence/step-07/wait-ref.png`: same decision and footer placement, centered desktop column. Seven cards rather than four, raised mint selection and gray incompatible options per written override. No reduced-motion emulation available.
 - Next: Step 11 only - accurate forecasts and safe decisions.
+
+### 11 - Accurate forecasts and safe decisions | Complete
+
+- Started `83069db`, preserving pending BattleArea, PlayerHand and progress edits. `packages/game-engine/src/{game-engine,index}.ts` shares public attack/yield forecasts with combat calculations. `apps/web/src/game/{PlayingScreen.tsx,interaction/selection.ts,cards/PlayingCard.tsx,table/{DecisionArea.tsx,DecisionPrompts.tsx,PlayerHand.tsx,table.types.ts}}` renders effects, invalid reasons on focus, named Jester choice and explicit yield confirmations keyed by game/revision. No new tests, dependency, server or protocol changes.
+- VERIFIED: `pnpm check`, `pnpm --filter @regicide/game-engine test` (122 passed), `pnpm verify:http` (50 requests), `git diff --check`. First solo session lost live sync during engine edits and restore returned 404; fresh sessions worked. No console errors in subsequent checked flows. Browser stopped.
+- VERIFIED four seats via browser host and HTTP joins: 2 diamonds capped to one draw. Escape dismissed yield retaining selection. Jester offered four eligible seats, named Luz, allowed View hand and reopening, then Give turn to Vale (self). After cancellation 7 spades vs Jack of Spades showed 20 to 13, shield 7, incoming 3. Confirmed yield skipped that attack and required 10. Seven insufficient, Clear reset, 9+2 enabled discard. Solo: keyboard unavailable reason, 8 spades blocked 8 of 10, 6 hearts at 12 health showed 6 left, incoming 2 and one recovery (discard emptied). 7 diamonds previewed overkill and five draws; immune 6 clubs recruited exactly (Tavern 33 to 34 and enemy changed). Both solo Jester uses refilled the hand, zero disabled.
+- `../zonda-evidence/step-11/`: normalized `{attack,defense,choice,yield}-pair.png` at 390x844 against Turn, Decisions Jester and Controls normal yield; `{attack,choice,yield}1440.png` centered column at 1440x900. Settled 1x, no reduced-motion emulation available. Comparable decision/footer heights, gray incompatible cards, extra View hand, normal yield slightly higher/taller with outlined Cancel. Captures before minor effect-label casing and focus feedback. At 320x568 `reason320.png` supersedes `invalid320.png` (moved hint above totals); `capped320.png`, `exact320.png`, `overkill320.png` show effects. Multi-effect hands require scrolling to actions on short screens. Browser center-click timed out on an overlapped card at 320; used keyboard.
+- NOT VERIFIED: exact Queen 23/30 example with six discards, two fours for eight, rapid repeat submission, zero/no-defense or accept defeat, fatal yield 15 vs 14 including Decisions comparison, outside dismissal and live revision invalidation. Solo yield is illegal by streak, multiplayer has no solo rescue, so no legal yield with that rescue found. No injected state. The owner approved closing Step 11 with these checks outstanding. Future follow-up: consider a deterministic flow to reach these states for manual verification. No such flow was added.
+- Next: Step 12 only - inspection, rules, preferences and accessibility.
+
+### 12 - Inspection, rules, preferences and accessibility | In progress
+
+- Started `83069db` preserving all pending work through Step 11. Web only: `src/{main.tsx,entry/EntryScreen.tsx}`, `src/game/{HowToPlay.tsx,Preferences.tsx,preferences-context.ts,cards/{PlayingCard.tsx,Inspection.tsx,artwork.ts},presentation/GamePresentationProvider.tsx,table/{DecisionArea.tsx,GameSettings.tsx,GameTable.tsx,TableSheet.tsx,sheet-context.ts}}`. No new tests, dependencies or boundary changes.
+- Added hold/context menu/I inspection and a full-size list via Game menu > Inspect hand. Shared rules, local switches, OS motion subscription and presentation bypass, live turn notices, native modal focus and touch handle dismissal. No working audio found, so no sound switch.
+- VERIFIED: `pnpm check`, `git diff --check`. Home rules and Escape focus return. Solo at 390x844: mouse selection, I and Shift+F10 opened Ace of Hearts with Guanaco, full art and Heart power. Escape restored pressed card; Space deselected. Nested Inspect hand > 2 of Diamonds returned focus through both sheets. Local previews off and reduced motion on survived reload; computed card transition property none. Two selected kept current 20/20, attack 10, shield 0, unavailable reason and legal Play 2 cards. Submitted into defense 0/10 with Discard disabled. HTTP host yielded and discarded a 10 while browser guest read History: modal status changed Turn: Luz to Your turn, Close retained focus, Escape returned to History. Final flows had no console errors. Browser stopped.
+- `../zonda-evidence/step-12/{inspect,settings}-compare.png`: 1x Reference/Controls against 390x844 and centered 1440x900 column. Settings top within a few pixels after tightening navigation, two switches and extra Inspect hand/Players rows. Same 142px art width; different live Ace, extra companion name and keyboard focus ring. `short.png` 320x568 touch viewport (no page overflow); `landscape.png` showed focus offscreen after rotation. Fixed via sheet resize observation, retested 568x320: Inspect hand bottom 226, footer visible (`landscape-fixed.png`).
+- NOT VERIFIED: real long hold/release, physical right-click, touch swipe dismissal, OS motion changes, true 200% zoom, spoken screen reader output and reconnect mid-animation. Browser wrapper supports touch viewport emulation but not direct long press/right-click or OS motion overrides; Ctrl++ did not change viewport or pixel ratio. Next: use a touch device and desktop browser with these controls to verify without injecting events or state, check focus and selection after dismissal, and record outcomes before closing Step 12. Do not start Step 13.
 
 ## Entry template for subsequent sessions
 

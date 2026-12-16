@@ -1,9 +1,75 @@
-import type { GameView } from '@regicide/protocol';
+import { previewAttack, type PlayValidation } from '@regicide/game-engine';
+import type { ActiveGameView, GameView } from '@regicide/protocol';
+import { NextPlayerPrompt, YieldPrompt } from './DecisionPrompts.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { evaluatePlaySelection, selectedDamageValue } from '../interaction/selection.ts';
 import { cardLabel } from '../cards/card-label.ts';
+import { usePreferences } from '../preferences-context.ts';
 import { PlayerHand } from './PlayerHand.tsx';
 import type { TableProps } from './table.types.ts';
+
+function Forecast({
+  view,
+  play,
+}: {
+  view: ActiveGameView;
+  play: Extract<PlayValidation, { kind: 'valid' }>['play'];
+}) {
+  if (play.kind === 'jester') {
+    return <p>No incoming hit. Remove immunity and choose who plays next.</p>;
+  }
+  const { battle, players, tavern, discard } = view;
+  const forecast = previewAttack(battle, play, {
+    handSizes: players.map((player) => player.handSize),
+    tavern: tavern.remainingCards,
+    discard: discard.cards.length,
+  });
+  const effects: [string, string][] = [];
+  if (forecast.defeat === 'exact') {
+    effects.push(['Exact hit', 'Recruit to Tavern']);
+  }
+  if (forecast.defeat === 'overkill') {
+    effects.push(['Overkill', 'To discard']);
+  }
+  const cards = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`;
+  if (forecast.recovered !== null) {
+    effects.push(['To Tavern', cards(forecast.recovered)]);
+  }
+  if (forecast.drawn !== null) {
+    effects.push(['Team draws', cards(forecast.drawn)]);
+  }
+  if (forecast.shield !== null) {
+    effects.push(['Shield', String(forecast.shield)]);
+  }
+  if (forecast.doubled) {
+    effects.push(['Clubs', '×2 damage']);
+  }
+  if (forecast.blocked) {
+    effects.push([battle.enemy.suit, 'Blocked']);
+  }
+  return (
+    <div className="flex justify-between gap-2 text-[13px] leading-4 text-muted-foreground [&_dd]:text-lg [&_dd]:leading-5 [&_dd]:font-bold">
+      <dl>
+        <dt>Enemy health</dt>
+        <dd className="text-foreground">
+          {battle.enemyHealth - battle.damageDealt} → {forecast.remaining}
+        </dd>
+      </dl>
+      <dl>
+        <dt>Incoming hit</dt>
+        <dd className="text-primary">{forecast.incoming}</dd>
+      </dl>
+      <dl className="max-w-[39%]">
+        {effects.map(([label, value]) => (
+          <div key={label}>
+            <dt className="first-letter:uppercase">{label}</dt>
+            <dd className="text-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
 
 const waitingLabels = {
   turn: 'Choosing a play',
@@ -16,6 +82,7 @@ export function DecisionArea(
 ) {
   const { view, selectedCardIds, onAction, actionPending, actionsDisabled, actionError } = props;
   const disabled = actionPending || actionsDisabled;
+  const { previews } = usePreferences();
   const count = selectedCardIds.length;
   const quantity = `${count} ${count === 1 ? 'card' : 'cards'}`;
   const secondary = 'border-transparent px-1 text-base';
@@ -29,10 +96,12 @@ export function DecisionArea(
     case 'turn': {
       title = 'Your turn';
       const selection = evaluatePlaySelection(viewer.hand, selectedCardIds);
-      detail =
-        selection.kind === 'invalid' ? (
-          <p className="text-danger">Invalid play: {selection.reason}</p>
-        ) : (
+      if (selection.kind === 'invalid') {
+        detail = <p className="text-danger">Invalid play: {selection.reason}</p>;
+      } else if (selection.kind === 'valid' && previews.enabled) {
+        detail = <Forecast view={view} play={selection.play} />;
+      } else {
+        detail = (
           <dl className="flex justify-between gap-2 text-[13px] leading-4 text-muted-foreground [&_dd]:text-lg [&_dd]:leading-5 [&_dd]:font-bold [&_dd]:text-foreground">
             <div>
               <dt>Enemy health</dt>
@@ -50,17 +119,11 @@ export function DecisionArea(
             </div>
           </dl>
         );
+      }
       actions = (
         <div className="grid grid-cols-[23%_1fr] gap-3">
-          {interaction.canYield && (
-            <Button
-              variant="secondary"
-              className={secondary}
-              disabled={disabled}
-              onClick={() => onAction({ kind: 'yield' })}
-            >
-              Yield
-            </Button>
+          {interaction.canYield && !disabled && (
+            <YieldPrompt key={props.viewVersion} {...props} view={view} />
           )}
           <Button
             className="col-start-2"
@@ -171,31 +234,12 @@ export function DecisionArea(
       title = 'Who plays next?';
       counter = '';
       detail = <p className="text-muted-foreground">Choose a player to give them the turn.</p>;
-      actions = (
-        <div className="grid grid-cols-2 gap-3">
-          {view.players
-            .filter((player) => interaction.eligiblePlayerIds.includes(player.id))
-            .map(({ id, name, handSize }) => (
-              <button
-                type="button"
-                key={id}
-                className="rounded-xl border border-border bg-panel px-3 py-2 text-left wrap-anywhere enabled:hover:border-primary enabled:hover:bg-muted disabled:opacity-50"
-                disabled={disabled}
-                onClick={() => onAction({ kind: 'choose-next-player', targetPlayerId: id })}
-              >
-                <strong>{id === viewer.id ? 'You' : name}</strong>
-                <span className="block text-sm text-muted-foreground">
-                  {handSize} {handSize === 1 ? 'card' : 'cards'}
-                </span>
-              </button>
-            ))}
-        </div>
-      );
+      actions = <NextPlayerPrompt key={props.viewVersion} {...props} view={view} />;
       break;
   }
   return (
     <section
-      className="mt-auto px-5 pb-5 [@media(max-height:800px)]:pb-3"
+      className="relative mt-auto px-5 pb-5 [@media(max-height:800px)]:pb-3"
       aria-label="Current decision"
       aria-busy={actionPending}
     >

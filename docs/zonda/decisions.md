@@ -32,6 +32,15 @@ The owner approved closing Step 02 without live browser comparisons. This except
 - `apps/web/src/index.css` clears Tailwind viewport breakpoints so a large browser window cannot activate legacy side rails or expanded hands inside the 480px shell. Use available column space for sizing. Remove obsolete responsive classes as the owning screens migrate; revisit the reset once the legacy layouts are gone.
 - `apps/web/public/zonda/` holds only approved exports and licenses. For future JS asset references prefix `zonda/` with `import.meta.env.BASE_URL`; Vite handles CSS URLs.
 
+## Step 11 - Verification exception
+
+The owner approved closing Step 11 without the remaining scenarios listed in [progress](progress.md). They remain unverified, not passed. A deterministic way to reach those states is a future follow-up, not a prerequisite for Step 12 or a change to the no-new-tests policy.
+
+## Step 12 - Local controls
+
+- Keep Players reachable from Game settings. Inspect hand provides separate targets for overlapping cards without changing selection. No working audio was found, so omit Sound effects per the interaction contract.
+- `zonda.previews` and `zonda.reducedMotion` are local preferences, with session-only fallback when storage is unavailable. OS reduced motion takes precedence over the local switch; skipping presentation never skips a confirmed view update.
+
 ## Recording later decisions
 
 Append the step number, context, decision, rationale, affected files or contracts, and any owner approval or follow-up. Do not silently rewrite an approved constraint. Keep routine evidence in [progress](progress.md).

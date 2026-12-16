@@ -32,7 +32,7 @@ const playReasons: Record<InvalidPlayReason, string> = {
 
 export type PlaySelectionState =
   | { kind: 'empty' }
-  | { kind: 'valid' }
+  | Extract<PlayValidation, { kind: 'valid' }>
   | { kind: 'invalid'; reason: string };
 
 export function evaluatePlaySelection(
@@ -47,9 +47,7 @@ export function evaluatePlaySelection(
     return { kind: 'invalid', reason: 'A selected card is no longer in your hand.' };
   }
   const result = validateCardPlay(cards);
-  return result.kind === 'valid'
-    ? { kind: 'valid' }
-    : { kind: 'invalid', reason: playReasons[result.reason] };
+  return result.kind === 'valid' ? result : { kind: 'invalid', reason: playReasons[result.reason] };
 }
 
 export function selectedDamageValue(hand: readonly Card[], selectedCardIds: readonly string[]) {

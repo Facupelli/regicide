@@ -5,6 +5,8 @@ export {
   canUseSoloJester,
   canYield,
   damageDiscardValue,
+  previewAttack,
+  previewYield,
   transition,
   transitionWithOutcomes,
   validateCardPlay,

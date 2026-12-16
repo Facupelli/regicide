@@ -18,7 +18,7 @@ export function PlayerHand({
   return (
     <section
       ref={(element) => registerAnchor(gamePresentationAnchor.localHand, element)}
-      className="mx-auto mt-7 mb-[26px] grid w-[calc(100%-16px)] items-center justify-center [--hand-card-width:72px] [@media(max-height:800px)]:mb-5 [@media(max-height:700px)]:[--hand-card-width:62px]"
+      className="mx-auto mt-7 mb-[26px] grid w-[calc(100%-16px)] items-center justify-center [--hand-card-width:72px] [@media(max-height:800px)]:mb-5 [@media(max-height:760px)]:[--hand-card-width:62px]"
       aria-label="Your hand"
       style={{
         maxWidth: `calc(${count} * var(--hand-card-width))`,
@@ -36,22 +36,28 @@ export function PlayerHand({
             : null;
         const position = (2 * index - count + 1) / Math.max(4, count - 1);
         return (
-          <div
-            key={card.id}
-            className="w-(--hand-card-width)"
-            style={{ transform: `translateY(${position ** 2 * 9}px) rotate(${position * 9}deg)` }}
-          >
-            <PlayingCard
-              card={card}
-              variant="hand"
-              elementRef={(element) =>
-                registerAnchor(gamePresentationAnchor.card(card.id), element)
-              }
-              selected={selected}
-              unavailableReason={candidate?.kind === 'invalid' ? candidate.reason : undefined}
-              disabled={actionPending || actionsDisabled}
-              onToggle={mode ? () => onToggleCard(card.id) : undefined}
-            />
+          <div key={card.id} className="group contents">
+            {candidate?.kind === 'invalid' && (
+              <p className="absolute inset-x-5 bottom-full mb-2 z-10 hidden rounded-lg bg-panel p-2 text-sm text-foreground shadow-lg group-focus-within:block">
+                {candidate.reason}
+              </p>
+            )}
+            <div
+              className="w-(--hand-card-width)"
+              style={{ transform: `translateY(${position ** 2 * 9}px) rotate(${position * 9}deg)` }}
+            >
+              <PlayingCard
+                card={card}
+                variant="hand"
+                elementRef={(element) =>
+                  registerAnchor(gamePresentationAnchor.card(card.id), element)
+                }
+                selected={selected}
+                unavailableReason={candidate?.kind === 'invalid' ? candidate.reason : undefined}
+                disabled={actionPending || actionsDisabled}
+                onToggle={mode ? () => onToggleCard(card.id) : undefined}
+              />
+            </div>
           </div>
         );
       })}

@@ -21,6 +21,7 @@ export function BattleArea({ battle }: { battle: BattleView | undefined }) {
     const observer = new ResizeObserver(([entry]) => {
       if (entry) {
         setWidth(entry.contentRect.width);
+        node.scrollTop = node.scrollHeight;
       }
     });
     observer.observe(node);
@@ -53,7 +54,7 @@ export function BattleArea({ battle }: { battle: BattleView | undefined }) {
       </div>
       <div
         ref={field}
-        className={`flex h-[166px] flex-wrap content-center-safe justify-evenly gap-x-[14px] gap-y-[10px] overflow-y-auto overscroll-contain px-1 py-1.5 ${compact ? '[--covered:23px] [--play-width:48px]' : '[--covered:26px] [--play-width:60px]'} [--overlap:calc(-1*var(--covered))]`}
+        className={`flex h-[clamp(106px,100dvh-654px,166px)] flex-wrap content-center-safe justify-evenly gap-x-[14px] gap-y-[10px] overflow-y-auto overscroll-contain px-1 py-1.5 ${compact ? '[--covered:23px] [--play-width:48px]' : '[--covered:26px] [--play-width:60px]'} [--overlap:calc(-1*var(--covered))]`}
         aria-label="Accepted plays"
       >
         {groups.map((cards, index) => (

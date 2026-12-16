@@ -1,6 +1,7 @@
 import type { CardsPlayedEvent, GameEvent, GameView } from '@regicide/protocol';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal, flushSync } from 'react-dom';
+import { usePreferences } from '../preferences-context.ts';
 import { CardsDiscardedForDamagePresentation } from './animations/CardsDiscardedForDamagePresentation.tsx';
 import { CardsPlayedPresentation } from './animations/CardsPlayedPresentation.tsx';
 import { DiamondCardsDrawnPresentation } from './animations/DiamondCardsDrawnPresentation.tsx';
@@ -31,10 +32,16 @@ const emptyQueue: QueueState = { active: null, pending: [], displayed: null, nex
 const MAX_PENDING_PRESENTATIONS = 3;
 
 export function GamePresentationProvider({ children }: { children: ReactNode }) {
+  const { reduced, systemReduced } = usePreferences();
+  const skipMotion = reduced.enabled || systemReduced;
   const anchors = useRef(new Map<GamePresentationAnchorKey, HTMLElement>());
   // Scope only the animation queue, not game or connection state.
   const sessionKey = useRef<string | null>(null);
   const [queue, setQueue] = useState<QueueState>(emptyQueue);
+
+  if (skipMotion && queue.active) {
+    setQueue(emptyQueue);
+  }
 
   const registerAnchor = useCallback(
     (key: GamePresentationAnchorKey, element: HTMLElement | null) => {
@@ -245,9 +252,16 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
       commitView: () => void,
       consecutiveViews: { previous: GameView; incoming: GameView } | null,
     ) => {
+      if (skipMotion || !consecutiveViews) {
+        flushSync(() => {
+          cancelPresentations();
+          commitView();
+        });
+        return;
+      }
       const prepared = prepare(events, localPlayerId, consecutiveViews);
       const entries =
-        consecutiveViews && sessionKey.current === gameId && document.visibilityState === 'visible'
+        sessionKey.current === gameId && document.visibilityState === 'visible'
           ? preparePileEntries(
               gameId,
               revision,
@@ -280,7 +294,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
         commitView();
       });
     },
-    [prepare],
+    [prepare, skipMotion, cancelPresentations],
   );
 
   const onMilestone = useCallback((entry: PileQueueEntry, key: string) => {
