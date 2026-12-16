@@ -1,4 +1,5 @@
-import type { AgentPausedMessage, GameView, LobbyView } from '@regicide/protocol';
+import type { AgentPausedMessage, GameEvent, GameView, LobbyView } from '@regicide/protocol';
+import { initialHistory, recordHistory, type PublicHistory } from './public-history.ts';
 import { disconnect, receiveSnapshot, requestAccepted, type LiveState } from './live-sync.ts';
 
 export type Identity = { gameId: string; playerId: string; playerToken: string };
@@ -15,7 +16,9 @@ type LobbyState = {
   start: LobbyStart;
   profileBacked: boolean;
 } & Identity;
+
 type PlayingState = {
+  history: PublicHistory;
   status: 'playing';
   view: GameView;
   live: LiveState;
@@ -59,7 +62,12 @@ type SessionScopedEvent =
   | ({ type: 'start-failed'; message: string } & SessionIdentity)
   | ({ type: 'lobby-game-started'; view: GameView; revision: number } & SessionIdentity)
   | ({ type: 'snapshot-observed'; revision: number } & SessionIdentity)
-  | ({ type: 'snapshot-received'; revision: number; view: GameView } & SessionIdentity)
+  | ({
+      type: 'snapshot-received';
+      revision: number;
+      view: GameView;
+      events: readonly GameEvent[];
+    } & SessionIdentity)
   | ({ type: 'agent-paused'; message: AgentPausedMessage } & SessionIdentity)
   | ({ type: 'agent-resumed'; revision: number; playerId: string } & SessionIdentity)
   | ({ type: 'disconnected' } & SessionIdentity)
@@ -149,6 +157,7 @@ export function sessionReducer(state: SessionState, event: SessionEvent): Sessio
         ? {
             ...playing(state, event.view, state.view.hostPlayerId === state.playerId),
             live: { revision: event.revision, sync: 'ready' },
+            history: initialHistory(event.view, event.revision),
           }
         : state;
 
@@ -167,6 +176,7 @@ export function sessionReducer(state: SessionState, event: SessionEvent): Sessio
       return {
         ...state,
         live: receiveSnapshot(state.live, event.revision),
+        history: recordHistory(state.history, state.view, state.live, event),
         view: event.view,
         agentPause: null,
         actionError: null,
@@ -229,6 +239,7 @@ function playing(identity: Identity, view: GameView, isHost: boolean): PlayingSt
     playerToken: identity.playerToken,
     view,
     live: { revision: -1, sync: 'connecting' },
+    history: initialHistory(view),
     operation: 'idle',
     actionError: null,
     isHost,

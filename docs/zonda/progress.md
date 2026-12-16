@@ -1,6 +1,6 @@
 # Zonda progress
 
-**Next: Step 13 - Public history, outcomes and continuity.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
+**Next: Finish Step 13 verification - public history, outcomes and continuity.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
 
 Update this pointer and the table at the end of each session. A blocked or partially verified step stays open. Never mark an unobserved behavior as verified.
 
@@ -19,7 +19,7 @@ Update this pointer and the table at the end of each session. A blocked or parti
 | 10 | Private planning and selection reconciliation | Complete |
 | 11 | Accurate forecasts and safe decisions | Complete |
 | 12 | Inspection, rules, preferences and accessibility | Complete |
-| 13 | Public history, outcomes and continuity | Pending |
+| 13 | Public history, outcomes and continuity | In progress |
 | 14 | Final verification and polish | Pending |
 
 ## Session log
@@ -140,6 +140,14 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - `../zonda-evidence/step-12/{inspect,settings}-compare.png`: 1x Reference/Controls against 390x844 and centered 1440x900 column. Settings top within a few pixels after tightening navigation, two switches and extra Inspect hand/Players rows. Same 142px art width; different live Ace, extra companion name and keyboard focus ring. `short.png` 320x568 touch viewport (no page overflow); `landscape.png` showed focus offscreen after rotation. Fixed via sheet resize observation, retested 568x320: Inspect hand bottom 226, footer visible (`landscape-fixed.png`).
 - NOT VERIFIED: real long hold/release, physical right-click, touch swipe dismissal, OS motion changes, true 200% zoom, spoken screen reader output and reconnect mid-animation. Browser wrapper supports touch viewport emulation but not direct long press/right-click or OS motion overrides; Ctrl++ did not change viewport or pixel ratio. The owner approved closing Step 12 with these checks outstanding. Follow up on touch and desktop devices, including focus and selection after dismissal.
 - Next: Step 13 only - public history, outcomes and continuity.
+
+### 13 - Public history, outcomes and continuity | In progress
+
+- Started clean at `965be11`. Changed `apps/web/src/{App.tsx,game-session/{public-history,session-state,useGameSession}.ts,game/PlayingScreen.tsx,game/table/{BattleArea,BattleHistory,GameTable,Results}.tsx,game/table/table.types.ts}`. Session-scoped public history, current/full filters, effects and grouped discards, final battle, factual results and fresh solo restart. No new tests, dependencies or server/protocol changes. See decisions for room limitations.
+- VERIFIED: `pnpm check`, `pnpm verify:http`, `git diff --check`. Browser solo: caught incorrect base-health deltas, fixed to subtract damageDealt, verified 20 → 17, recovered 3, discarded 3. Defeat at 1/12 showed 10 health remaining, History retained 14 → 10, 17 → 14, 20 → 17 latest first. Navigating away and restoring showed partial, unattributed plays. New solo game opened a different Jack, 0 plays, Castle 11, Tavern 32, discard 0 and two Jesters.
+- VERIFIED: HTTP host Rio yielded and discarded seven while browser guest Luz kept History open. Your turn and Rio's discard appeared; Escape restored focus. Guest 10 clubs recruited Jack of Diamonds. New enemy Jack of Spades had zero plays; Full game showed both enemies and 20 → 0 recruitment. Host fatal yield produced co-op defeat, both names, 16 enemy health left and 1/12. Guest Back to home returned to entry; authenticated host GET still returned game-over loss with both players. No console errors at finish. Browser stopped.
+- `../zonda-evidence/step-13/`: `history-compare.png` caught stretched cards. Fixed alignment and made discarded identities expandable. `history-fixed-compare.png` and `results-compare.png` compare cropped 1x Reference and Results with 390x844 and centered 1440x900. Three live plays raise sheet vs two in reference; solo defeat has same scene and aligned primary restart, shorter explanation. `coop-full.png`, `coop.png` show co-op fallback without lobby button. 320x568 results scrolled vertically without horizontal overflow; History close reachable.
+- NOT VERIFIED: victory in either mode, awarded rank and winning final battle, duplicate/late delivery and live revision gaps. Guards reviewed in source only. The real local flows used did not produce these states. No injected events or fixtures. Next: use supported live flows to verify these cases and compare victory, or request owner exception for outstanding coverage. Do not advance to 14 yet.
 
 ## Entry template for subsequent sessions
 

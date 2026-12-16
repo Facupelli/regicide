@@ -142,6 +142,8 @@ function App() {
       <PlayingScreen
         key={`${screen.gameId}:${screen.view.viewer.id}`}
         view={screen.view}
+        history={screen.history}
+        onStartSolo={session.startSolo}
         viewVersion={screen.viewVersion}
         sync={screen.sync}
         operation={screen.operation}

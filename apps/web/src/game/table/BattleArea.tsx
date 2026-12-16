@@ -5,7 +5,13 @@ import { gamePresentationAnchor } from '../presentation/game-presentation.types.
 import { PlayingCard } from '../cards/PlayingCard.tsx';
 import { BattleHistory } from './BattleHistory.tsx';
 
-export function BattleArea({ battle }: { battle: BattleView | undefined }) {
+import type { TableProps } from './table.types.ts';
+
+export function BattleArea({
+  battle,
+  history,
+  view,
+}: { battle: BattleView | undefined } & Pick<TableProps, 'history' | 'view'>) {
   const { registerAnchor } = useGamePresentation();
   const field = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -48,7 +54,7 @@ export function BattleArea({ battle }: { battle: BattleView | undefined }) {
         </h2>
         {battle && (
           <div className="text-muted-foreground">
-            <BattleHistory battle={battle} />
+            <BattleHistory history={history} view={view} />
           </div>
         )}
       </div>

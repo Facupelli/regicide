@@ -12,7 +12,14 @@ import type { TableProps } from './table.types.ts';
 export function GameTable(props: TableProps) {
   const { view } = props;
   if (view.status === 'game-over') {
-    return <Results view={view} onReturnHome={props.onReturnHome} />;
+    return (
+      <Results
+        view={view}
+        history={props.history}
+        onStartSolo={props.onStartSolo}
+        onReturnHome={props.onReturnHome}
+      />
+    );
   }
   const { battle } = view;
   const current = view.players.find((player) => player.id === view.currentPlayerId);
@@ -36,7 +43,7 @@ export function GameTable(props: TableProps) {
           </header>
           <ResourceArea view={view} />
           <EnemyArea battle={battle} />
-          <BattleArea battle={battle} />
+          <BattleArea battle={battle} history={props.history} view={view} />
           <DecisionArea {...props} view={view} />
         </div>
       </Inspection>

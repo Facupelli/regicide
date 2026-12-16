@@ -27,6 +27,7 @@ import {
 } from './games-api.ts';
 import { useGamePresentation } from '../game/presentation/GamePresentationContext.ts';
 import { viewVersion, visibleSync, type VisibleSync } from './live-sync.ts';
+import type { PublicHistory } from './public-history.ts';
 import { clearSavedSession, readSavedSession, saveSession } from './saved-session.ts';
 import {
   sessionReducer,
@@ -53,6 +54,7 @@ export type SessionScreen =
       status: 'playing';
       gameId: string;
       view: GameView;
+      history: PublicHistory;
       viewVersion: string;
       sync: VisibleSync;
       operation: PlayingOperation;
@@ -235,6 +237,7 @@ export function useGameSession() {
             playerToken,
             revision: message.revision,
             view: message.view,
+            events: message.events,
           });
         },
 
@@ -613,6 +616,7 @@ function toScreen(state: SessionState): SessionScreen {
       status: 'playing',
       gameId: state.gameId,
       view: state.view,
+      history: state.history,
       viewVersion: viewVersion(state.gameId, state.live),
       sync: visibleSync(state.live),
       operation: state.operation,

@@ -45,6 +45,11 @@ The owner approved closing Step 11 without the remaining scenarios listed in [pr
 
 The owner approved closing Step 12 without the remaining manual checks listed in [progress](progress.md). They remain unverified, not passed, and do not block Step 13.
 
+## Step 13 - Match continuity
+
+- Keep public history in the web session reducer, not the animation queue or persistent storage. The server sends per-action events with increasing IDs but reconnect supplies a snapshot, not a replay. Show partial history and unattributed snapshot plays rather than guessing. Winning snapshots alone lack the final battle.
+- `apps/server/src/games/routes.ts` has no independent return-to-lobby or rematch route. Keep co-op Back to home local. A future party-preserving return needs an approved contract that keeps the previous result readable independently of the next match. Solo reuses the existing create/start flow with the same nickname.
+
 ## Recording later decisions
 
 Append the step number, context, decision, rationale, affected files or contracts, and any owner approval or follow-up. Do not silently rewrite an approved constraint. Keep routine evidence in [progress](progress.md).

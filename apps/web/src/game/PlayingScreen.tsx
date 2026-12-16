@@ -7,6 +7,7 @@ import type {
   UpdateGameAgentSettingsRequest,
 } from '@regicide/protocol';
 import { AgentControls } from '../agents/AgentControls.tsx';
+import type { PublicHistory } from '../game-session/public-history.ts';
 import { GameTable } from './table/GameTable.tsx';
 import { useGamePresentation } from './presentation/GamePresentationContext.ts';
 import { evaluatePlaySelection, selectionMode } from './interaction/selection.ts';
@@ -20,6 +21,8 @@ export function PlayingScreen({
   operation,
   actionError,
   onAction,
+  history,
+  onStartSolo,
   onReturnHome,
   isHost,
   agentStatus,
@@ -36,6 +39,8 @@ export function PlayingScreen({
   operation: 'idle' | 'submitting';
   actionError: string | null;
   onAction: (command: PlayerCommand) => Promise<'accepted' | 'not-accepted'>;
+  history: PublicHistory;
+  onStartSolo: (name: string) => void;
   onReturnHome: () => void;
   isHost: boolean;
   agentStatus: AgentStatus | null;
@@ -145,6 +150,8 @@ export function PlayingScreen({
         onToggleCard={toggleCard}
         onClearSelection={() => setSelection({ viewVersion, mode, ids: [] })}
         onAction={submit}
+        history={history}
+        onStartSolo={onStartSolo}
         onReturnHome={onReturnHome}
         actionPending={actionPending}
         actionsDisabled={actionsDisabled}

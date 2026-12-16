@@ -2,13 +2,17 @@ import type { GameView } from '@regicide/protocol';
 import { Button } from '../../ui/Button.tsx';
 import { BattleHistory } from './BattleHistory.tsx';
 
+import type { TableProps } from './table.types.ts';
+
 export function Results({
   view,
+  history,
+  onStartSolo,
   onReturnHome,
-}: {
+}: Pick<TableProps, 'history' | 'onStartSolo' | 'onReturnHome'> & {
   view: Extract<GameView, { status: 'game-over' }>;
-  onReturnHome: () => void;
 }) {
+  const solo = view.players.length === 1 ? view.players[0] : undefined;
   const won = view.result === 'win';
   const scene = won ? 'victory' : 'defeat';
   const ranks = 'JJJJQQQQKKKK';
@@ -46,7 +50,11 @@ export function Results({
               </>
             )}
           </h2>
-          {won && <p className="mt-2 text-muted-foreground">You defeated all twelve enemies.</p>}
+          <p className="mt-2 text-muted-foreground">
+            {won
+              ? `You defeated all twelve enemies${view.soloVictoryRank === 'gold' ? ' without using a Jester' : ''}.`
+              : `The enemy had ${view.battle.enemyHealth - view.battle.damageDealt} health remaining.`}
+          </p>
         </div>
         <div>
           <p className="flex justify-between font-bold">
@@ -67,8 +75,11 @@ export function Results({
           </div>
         </div>
         <div className="grid gap-4 text-primary">
-          {!won && <BattleHistory battle={view.battle} label="Battle history" />}
-          <Button onClick={onReturnHome}>Back to home</Button>
+          <BattleHistory history={history} view={view} label="Battle history" />
+          {solo && <Button onClick={() => onStartSolo(solo.name)}>New solo game</Button>}
+          <button className="min-h-11 font-bold text-foreground" onClick={onReturnHome}>
+            Back to home
+          </button>
         </div>
       </div>
     </section>
