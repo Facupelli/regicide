@@ -29,6 +29,16 @@ export function measureAnchor(anchor: Anchor | undefined): CardGeometry | null {
   };
 }
 
+export function placementStyle({ centerX, centerY, width, height, rotation }: CardGeometry) {
+  return {
+    left: centerX - width / 2,
+    top: centerY - height / 2,
+    width,
+    height,
+    transform: `rotate(${rotation}deg)`,
+  };
+}
+
 export function centeredAt(card: CardGeometry | null, point: Center | null): CardGeometry | null {
   return card && point ? { ...card, centerX: point.centerX, centerY: point.centerY } : null;
 }

@@ -1,3 +1,4 @@
+import type { Card } from '@regicide/protocol';
 import type { Appearance } from '../AnimatedCard.tsx';
 import { centeredAt, type CardGeometry } from '../card-geometry.ts';
 import {
@@ -9,15 +10,15 @@ import {
 } from '../game-presentation.types.ts';
 import { duration, stagger } from '../motion.ts';
 
-export type Flight = {
-  appearance: Appearance;
+type Flight = {
   from: CardGeometry;
   to: CardGeometry;
   start: number;
   end: number;
-  visibleFrom: number;
-  fade: number;
-};
+} & (
+  | { kind: 'placement'; card: Card; arrivalKey: string | undefined }
+  | { kind: 'transfer'; appearance: Appearance; visibleFrom: number; fade: number }
+);
 
 export function cardSequence(presentation: PreparedGamePresentation, measure: Measure) {
   const flights: Flight[] = [];
@@ -38,7 +39,23 @@ export function cardSequence(presentation: PreparedGamePresentation, measure: Me
     const from = source ?? destination;
     const to = destination ?? source;
     if (from && to) {
-      layer.push({ appearance, from, to, start, end, visibleFrom, fade });
+      layer.push({ kind: 'transfer', appearance, from, to, start, end, visibleFrom, fade });
+    }
+  }
+  function place(
+    card: Card,
+    source: CardGeometry | null,
+    destination: CardGeometry | null,
+    start: number,
+    end: number,
+    arrivalKey?: string,
+  ) {
+    const from = source ?? destination;
+    const to = destination ?? source;
+    if (from && to) {
+      flights.push({ kind: 'placement', card, from, to, start, end, arrivalKey });
+    } else if (arrivalKey) {
+      arrivals.push({ key: arrivalKey, at: end });
     }
   }
   function hearts(effect: PreparedHeartsRecovery, start: number) {
@@ -96,7 +113,13 @@ export function cardSequence(presentation: PreparedGamePresentation, measure: Me
   }
   switch (presentation.type) {
     case 'cardsPlayed':
-      transfer(presentation.cards, true);
+      if (presentation.cards.length === 1) {
+        const { card, source } = presentation.cards[0]!;
+        const target = measure(anchor.battleCard(card.id)) ?? measure(anchor.battleTarget);
+        place(card, source, target, 0, duration.flight, 'play:0');
+      } else {
+        transfer(presentation.cards, true);
+      }
       break;
     case 'cardsDiscardedForDamage':
       transfer(presentation.cards, false);
@@ -118,14 +141,18 @@ export function cardSequence(presentation: PreparedGamePresentation, measure: Me
           centerX: target.centerX + ((index - (playedCards.length - 1) / 2) * target.width) / 2,
         };
         landings.set(card.id, landing);
-        fly(
-          { card, played: true, covered: index < playedCards.length - 1 },
-          source,
-          landing,
-          play.departure(index),
-          play.arrival(index),
-          0,
-        );
+        if (playedCards.length === 1) {
+          place(card, source, landing, play.departure(index), play.arrival(index));
+        } else {
+          fly(
+            { card, played: true, covered: index < playedCards.length - 1 },
+            source,
+            landing,
+            play.departure(index),
+            play.arrival(index),
+            0,
+          );
+        }
       });
       let cursor = play.end;
       if (heartsRecovery) {

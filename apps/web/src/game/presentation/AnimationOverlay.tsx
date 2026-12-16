@@ -1,6 +1,7 @@
 import { memo, useCallback, useLayoutEffect, useState } from 'react';
 import { useAnimate, type AnimationSequence } from 'motion/react';
-import { AnimatedCard } from './AnimatedCard.tsx';
+import { AnimatedCard, PlacementCard } from './AnimatedCard.tsx';
+import { placementStyle } from './card-geometry.ts';
 import type { Measure } from './game-presentation.types.ts';
 import type { PresentationEntry } from './presentation-state.ts';
 import { easing, transformAt } from './motion.ts';
@@ -22,6 +23,7 @@ export const AnimationOverlay = memo(function AnimationOverlay({
 }) {
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const [plan, setPlan] = useState<ReturnType<typeof cardSequence> | null>(null);
+  const [landed, setLanded] = useState<ReadonlySet<number>>(() => new Set());
   const mounted = useCallback(
     (node: HTMLDivElement | null) => {
       if (node) {
@@ -35,8 +37,44 @@ export const AnimationOverlay = memo(function AnimationOverlay({
       return;
     }
     const sequence: AnimationSequence = [];
-    plan.flights.forEach(({ from, to, start, end, visibleFrom, fade, appearance }, index) => {
+    let active = true;
+    plan.flights.forEach((flight, index) => {
+      const { from, to, start, end } = flight;
       const element = scope.current.children[index] as HTMLElement;
+      if (flight.kind === 'placement') {
+        const origin = placementStyle(from);
+        const destination = placementStyle(to);
+        sequence.push([
+          element,
+          {
+            left: [origin.left, destination.left],
+            top: [origin.top, destination.top],
+            width: [origin.width, destination.width],
+            height: [origin.height, destination.height],
+            transform: [origin.transform, destination.transform],
+          },
+          { at: start, duration: end - start, ease: easing.travel },
+        ]);
+        const face = element.querySelector('[data-placement-index]');
+        if (face) {
+          const crossfade = (end - start) * 0.3;
+          sequence.push([
+            face,
+            { opacity: [0, 1] },
+            { at: end - crossfade, duration: crossfade, ease: 'linear' },
+          ]);
+        }
+        appendArrival(sequence, end, () => {
+          if (active) {
+            setLanded((current) => new Set(current).add(index));
+            if (flight.arrivalKey) {
+              onArrival(entry, flight.arrivalKey);
+            }
+          }
+        });
+        return;
+      }
+      const { visibleFrom, fade, appearance } = flight;
       const initial = transformAt(from, from);
       if (appearance.recovery !== undefined) {
         sequence.push([
@@ -53,7 +91,6 @@ export const AnimationOverlay = memo(function AnimationOverlay({
       sequence.push([element, { opacity: [0, 1] }, { at: visibleFrom, duration: 0.001 }]);
       sequence.push([element, { opacity: [1, 0] }, { at: end, duration: fade || 0.001 }]);
     });
-    let active = true;
     for (const { at, key } of plan.arrivals) {
       appendArrival(sequence, at, () => {
         if (active) {
@@ -90,9 +127,18 @@ export const AnimationOverlay = memo(function AnimationOverlay({
       className="pointer-events-none fixed inset-0 z-100 overflow-visible"
     >
       <div ref={scope}>
-        {plan?.flights.map(({ appearance, from }, index) => (
-          <AnimatedCard key={index} appearance={appearance} geometry={from} />
-        ))}
+        {plan?.flights.map((flight, index) =>
+          flight.kind === 'placement' ? (
+            <PlacementCard
+              key={index}
+              card={flight.card}
+              geometry={flight.from}
+              landed={landed.has(index)}
+            />
+          ) : (
+            <AnimatedCard key={index} appearance={flight.appearance} geometry={flight.from} />
+          ),
+        )}
       </div>
     </div>
   );

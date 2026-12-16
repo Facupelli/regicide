@@ -2,10 +2,34 @@ import type { Card } from '@regicide/protocol';
 import type { CSSProperties } from 'react';
 import { artwork } from '../cards/artwork.ts';
 import { BattlefieldIndex } from '../cards/PlayingCard.tsx';
-import type { CardGeometry } from './card-geometry.ts';
+import { placementStyle, type CardGeometry } from './card-geometry.ts';
 import { transformAt } from './motion.ts';
 
 export type Appearance = { card?: Card; played?: boolean; covered?: boolean; recovery?: number };
+
+export function PlacementCard({
+  card,
+  geometry,
+  landed,
+}: {
+  card: Card;
+  geometry: CardGeometry;
+  landed: boolean;
+}) {
+  return (
+    <div
+      className="absolute overflow-hidden rounded-[7%/5%] bg-card shadow-md [container-type:inline-size]"
+      style={{ ...placementStyle(geometry), visibility: landed ? 'hidden' : undefined }}
+    >
+      <img className="size-full" src={artwork(card)} alt="" />
+      {card.kind !== 'jester' && (
+        <div data-placement-index="" className="absolute inset-0 opacity-0 [--play-width:100cqw]">
+          <BattlefieldIndex card={card} />
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function AnimatedCard({
   geometry,
