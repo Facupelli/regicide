@@ -1,6 +1,6 @@
 # Zonda progress
 
-**Next: Step 05 - Lobby.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
+**Next: Step 05 - Finish lobby clipboard fallback verification.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
 
 Update this pointer and the table at the end of each session. A blocked or partially verified step stays open. Never mark an unobserved behavior as verified.
 
@@ -11,7 +11,7 @@ Update this pointer and the table at the end of each session. A blocked or parti
 | 02 | Theme, shell and shared controls | Complete |
 | 03 | Card rendering | Complete |
 | 04 | Home, invitations and AI settings | Complete |
-| 05 | Lobby | Pending |
+| 05 | Lobby | In progress |
 | 06 | Table, enemy and battlefield | Pending |
 | 07 | Hand and turn surfaces | Pending |
 | 08 | Overlay, decision and results presentation | Pending |
@@ -65,6 +65,14 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - Compared `../zonda-evidence/step-04/{ref80,ref916}.png` (normalized Home crops) with `home.png`, `invite.png` at 390x844 1x. Scene and actions aligned (Home y537/606, join y650); focus rings present, minor label baseline differences. `desktop.png`, `invite-desktop.png` at 1440x900 show centered 480px columns, all controls visible; Home bottom padding scrolls 21px. `short.png` at 320x568 shows keyboard-reachable join and back. `keyboard-height.png` at 390x400 mobile/touch 1x shows focused field and both actions visible with reduced available height. `settings.png` captures settings.
 - NOT VERIFIED: physical soft keyboard / OS insets (used reduced viewport and keyboard navigation), native zoom, forced restore or profile failures, key mutation and actual replacement. Recheck device behavior at 09. No motion emulation available; static entry frames.
 - Next: Step 05 only. Open Lobby references and inspect host/guest permissions and AI controls.
+
+### 05 - Lobby | In progress
+
+- Started clean at `9aa06de`. Changed `apps/web/src/lobby/LobbyScreen.tsx` only: cropped scene, four numbered or colored seats, host/viewer labels, bottom host actions, AI setup disclosure and named guest waiting state. Retained host authority, share/copy handlers, budget, charge warning and existing start behavior. No new tests.
+- VERIFIED: `pnpm check` and `git diff --check` passed. Separate host and guest browser tabs plus supported HTTP joins showed 2, 3 and 4 seats, live updates and a fifth join rejected with lobby-full 409. Guest refresh retained four seats and no buttons. Closing host tab left guest waiting for the same host; closing guest tab kept the seat. Host started a human-only full table (Tavern 22, Discard 0). AI disclosure showed unavailable setup in this session. No console errors observed on successful flows. Browser timed out switching tabs during early captures; repeated with fresh sessions and stopped browsers.
+- VERIFIED: browser lacked native Share, offered Copy invite link instead, reported Link copied and pasted URL text into another tab. The nickname field truncated the paste at 32 characters, so used the actual game ID for successful invitations. No private links in evidence.
+- Compared `../zonda-evidence/step-05/{ref80,ref916}.png` normalized Lobby frames with `host.png` and `guest.png` at 390x844 1x. Scene, seats and bottom controls align within a few pixels; live names/order differ, Copy expands without Share, open-seat dashes finer. `desktop.png` and `guest-desktop.png` at 1440x900 show a centered 480px column. Fixed long-name overflow (495 to 320px at 320x568); `short.png`, `settings.png` (360x740), `guest-long.png` (390x844) show truncation, scrolling and wrapped waiting title. Tab reached Start. Static captures, no reduced-motion emulation.
+- NOT VERIFIED: clipboard write denial/manual selection. The browser allows writes and `bin/browser emulate` has no permission control. Native Share unavailable, no paid AI or key operations attempted. Next: use a browser with clipboard writes denied to check manual copy and, if available, native sharing, or get owner acceptance of the gap. Do not start 06 yet.
 
 ## Entry template for subsequent sessions
 

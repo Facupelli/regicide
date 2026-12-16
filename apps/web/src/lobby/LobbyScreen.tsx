@@ -12,6 +12,8 @@ import { ApiClientError } from '../api-client.ts';
 import { playerLabel } from '../game-session/player-label.ts';
 import { Button } from '../ui/Button.tsx';
 
+const seatColors = ['bg-[#874928]', 'bg-[#425868]', 'bg-[#74435a]', 'bg-[#466151]'];
+
 function modelName(model: AgentModelId) {
   return agentModels.find(({ id }) => id === model)?.label ?? model;
 }
@@ -64,18 +66,19 @@ export function LobbyScreen({
   const invitationLink = new URL(`/?join=${encodeURIComponent(gameId)}`, window.location.origin)
     .href;
   const isHost = view.hostPlayerId === playerId;
+  const host = view.players.find((player) => player.id === view.hostPlayerId);
   const aiPlayers = view.players.filter((player) => player.controller === 'agent');
   const enabled = agentModels.filter(({ id }) => profile?.enabledModels.includes(id));
   const model = enabled.find(({ id }) => id === selectedModel)?.id ?? enabled[0]?.id;
   const canAdd =
     profileBacked && profile?.hasOpenRouterKey && model !== undefined && view.players.length < 4;
   let agentSetup: 'unavailable' | 'configure' | 'full' | 'ready' = 'ready';
-  if (!profileBacked) {
+  if (view.players.length >= 4) {
+    agentSetup = 'full';
+  } else if (!profileBacked) {
     agentSetup = 'unavailable';
   } else if (!profile?.hasOpenRouterKey || enabled.length === 0) {
     agentSetup = 'configure';
-  } else if (view.players.length >= 4) {
-    agentSetup = 'full';
   }
 
   async function copyLink() {
@@ -153,19 +156,117 @@ export function LobbyScreen({
   }
 
   return (
-    <main className="flex min-h-(--screen-height) items-center justify-center bg-background p-4 font-sans text-foreground">
-      <section className="w-full max-w-md rounded-xl border border-border bg-panel p-5 shadow-xl sm:p-8">
-        <p className="text-sm font-medium uppercase tracking-widest text-card-selected">
-          Co-op game
-        </p>
-        <h1 className="mt-2 text-3xl font-bold">Game lobby</h1>
+    <main className="flex min-h-(--screen-height) flex-col bg-panel text-card">
+      <header className="text-center">
+        <div className="relative aspect-[390/208] max-h-[25dvh] w-full overflow-hidden">
+          <img
+            alt=""
+            src={`${import.meta.env.BASE_URL}zonda/scenes/home.webp`}
+            className="absolute top-1/2 w-full -translate-y-[55.64%]"
+          />
+          <div className="absolute inset-x-0 bottom-0 h-[22%] bg-linear-to-t from-panel to-transparent" />
+        </div>
+        <h1 className="text-[34px] leading-[44px]">Game lobby</h1>
+        <p className="mt-1 text-[15px] leading-[22px] text-muted-foreground">Co-op · 2–4 players</p>
+      </header>
+      <section className="px-6 pt-[clamp(12px,3dvh,25px)]">
+        <h2 className="flex items-baseline justify-between font-sans text-lg leading-6">
+          Players <span className="text-base text-muted-foreground">{view.players.length} / 4</span>
+        </h2>
+        <ol className="mt-[17px] grid grid-cols-1 gap-[clamp(8px,calc(10dvh-62px),22px)]">
+          {seatColors.map((color, index) => {
+            const player = view.players[index];
+            return (
+              <li key={color} className="flex items-center gap-4">
+                <span
+                  aria-hidden="true"
+                  className={`grid size-[42px] shrink-0 place-items-center rounded-full ${player ? `${color} text-[19px] font-bold` : 'border border-dashed border-[#947f69] text-muted-foreground'}`}
+                >
+                  {player ? Array.from(player.name)[0]?.toUpperCase() : index + 1}
+                </span>
+                {player ? (
+                  <>
+                    <span className="flex min-w-0 flex-1 text-[17px] font-bold">
+                      <bdi
+                        className="truncate"
+                        title={
+                          player.controller === 'agent'
+                            ? `${player.name} - ${modelName(player.model)}`
+                            : player.name
+                        }
+                      >
+                        {player.name}
+                      </bdi>
+                      {player.id === playerId && <span className="ml-1 shrink-0">(you)</span>}
+                      {player.controller === 'agent' && <span className="ml-1 shrink-0">(AI)</span>}
+                    </span>
+                    {player.id === view.hostPlayerId && (
+                      <span className="rounded-md bg-[#493429] px-2.5 py-1 text-xs font-bold text-primary">
+                        HOST
+                      </span>
+                    )}
+                    {isHost && player.controller === 'agent' && (
+                      <button
+                        type="button"
+                        className="min-h-11 text-danger underline disabled:opacity-50"
+                        disabled={slotPending || pending}
+                        onClick={() => void updateSlot(() => onRemoveAgent(player.id))}
+                        aria-label={`Remove ${playerLabel(player)}`}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-[#b6a391]">Open seat</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+      <div className="mt-auto px-6 pt-[clamp(14px,3.44dvh,29px)] pb-[clamp(16px,4dvh,34px)]">
         {isHost && (
-          <section className="mt-6" aria-label="Invitation link">
-            <p className="text-sm text-muted-foreground">Invite other players to this game:</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button onClick={() => void copyLink()}>Copy invite link</Button>
+          <section aria-label="Invitation link">
+            <div className="flex flex-wrap gap-3">
+              <Button
+                variant="secondary"
+                className="flex min-h-[50px] grow items-center justify-center gap-2 text-base"
+                onClick={() => void copyLink()}
+              >
+                <svg
+                  aria-hidden="true"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <path d="M9 8 4 13a5 5 0 0 0 7 7l4-4M15 16l5-5a5 5 0 0 0-7-7L9 8M8 16l8-8" />
+                </svg>
+                Copy invite link
+              </Button>
               {typeof navigator.share === 'function' && (
-                <Button onClick={() => void shareLink()}>Share</Button>
+                <Button
+                  variant="secondary"
+                  className="flex min-h-[50px] grow items-center justify-center gap-2 text-base"
+                  onClick={() => void shareLink()}
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="24"
+                    height="28"
+                    viewBox="0 0 24 28"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M2 17v10h20V17M12 21V2M5 9l7-7 7 7" />
+                  </svg>
+                  Share
+                </Button>
               )}
             </div>
             {linkFeedback && (
@@ -190,47 +291,12 @@ export function LobbyScreen({
             )}
           </section>
         )}
-        <h2 className="mt-6 text-lg font-semibold">Players ({view.players.length}/4)</h2>
-        <ul className="mt-3 space-y-2">
-          {view.players.map((player) => (
-            <li
-              key={player.id}
-              className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"
-            >
-              <span
-                className="min-w-0 break-words font-medium"
-                title={
-                  player.controller === 'agent'
-                    ? `${playerLabel(player)} - ${modelName(player.model)}`
-                    : playerLabel(player)
-                }
-              >
-                {playerLabel(player)}
-                {player.id === playerId ? ' (You)' : ''}
-              </span>
-              <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                {player.id === view.hostPlayerId && (
-                  <span className="text-card-selected">HOST</span>
-                )}
-                {isHost && player.controller === 'agent' && (
-                  <button
-                    type="button"
-                    className="min-h-10 rounded text-danger underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card-selected disabled:opacity-50"
-                    disabled={slotPending || pending}
-                    onClick={() => void updateSlot(() => onRemoveAgent(player.id))}
-                    aria-label={`Remove ${playerLabel(player)}`}
-                  >
-                    Remove
-                  </button>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
         {isHost && (
           <>
-            <section className="mt-5 border-t border-border pt-5" aria-label="Add AI teammate">
-              <h2 className="text-lg font-semibold">Add AI teammate</h2>
+            <details className="mt-[clamp(8px,2.37dvh,20px)]">
+              <summary className="grid min-h-11 cursor-pointer list-none place-items-center rounded-lg font-bold">
+                {agentSetup === 'full' ? 'AI teammates' : '+ Add AI teammate'}
+              </summary>
               {agentSetup === 'unavailable' && (
                 <p className="mt-2 text-sm text-muted-foreground">
                   AI teammate setup is unavailable for this game in this tab. Existing AI teammates
@@ -283,12 +349,12 @@ export function LobbyScreen({
                   </Button>
                 </div>
               )}
-              {slotError && (
-                <p role="alert" className="mt-2 text-sm text-danger">
-                  {slotError}
-                </p>
-              )}
-            </section>
+            </details>
+            {slotError && (
+              <p role="alert" className="mt-2 text-sm text-danger">
+                {slotError}
+              </p>
+            )}
             {aiPlayers.length > 0 && (
               <section
                 className="mt-5 border-t border-border pt-5"
@@ -300,7 +366,7 @@ export function LobbyScreen({
                 </p>
                 <form
                   onSubmit={(event) => void saveBudget(event)}
-                  className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end"
+                  className="mt-3 flex flex-col gap-3"
                 >
                   <label
                     htmlFor="lobby-agent-budget"
@@ -322,7 +388,7 @@ export function LobbyScreen({
                   </label>
                   <Button
                     type="submit"
-                    className="w-full sm:w-auto"
+                    className="w-full"
                     disabled={pending || budgetPending || agentStatus === null}
                   >
                     Save budget
@@ -350,32 +416,39 @@ export function LobbyScreen({
             )}
           </>
         )}
-        <div className="mt-6">
-          {isHost ? (
-            <div className="flex flex-col gap-3">
-              {aiPlayers.length > 0 && (
-                <p className="text-sm text-muted-foreground">
-                  Starting can initiate billable requests using the host's OpenRouter key.
-                </p>
-              )}
-              <Button
-                className="w-full"
-                disabled={pending || slotPending || budgetPending}
-                onClick={onStart}
-              >
-                {pending ? 'Please wait...' : 'Start game'}
-              </Button>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Waiting for the host to start.</p>
-          )}
-        </div>
+        {isHost ? (
+          <div className="mt-[clamp(12px,4dvh,34px)] flex flex-col gap-3">
+            {aiPlayers.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Starting can initiate billable requests using the host's OpenRouter key.
+              </p>
+            )}
+            <Button
+              className="w-full"
+              disabled={pending || slotPending || budgetPending}
+              onClick={onStart}
+            >
+              {pending ? 'Please wait...' : 'Start game'}
+            </Button>
+          </div>
+        ) : (
+          <div role="status" className="border-t border-white/15 pt-[69px] pb-10 text-center">
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-5 size-1.5 rounded-full bg-[#be714a] shadow-[-12px_0_#ff9058,12px_0_#784b36]"
+            />
+            <h2 className="text-2xl">
+              Waiting for <bdi>{host?.name ?? 'the host'}</bdi>
+            </h2>
+            <p className="mt-2 text-[15px] text-muted-foreground">The host will start the game.</p>
+          </div>
+        )}
         {error && (
           <p role="alert" className="mt-4 text-sm text-danger">
             {error}
           </p>
         )}
-      </section>
+      </div>
     </main>
   );
 }
