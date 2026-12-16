@@ -22,16 +22,16 @@ export function AiSettingsScreen({
   onRevoke: () => Promise<void>;
 }) {
   return (
-    <main className="relative z-110 flex min-h-(--screen-height) items-center justify-center bg-background p-4 font-sans text-foreground">
-      <section className="w-full max-w-md rounded-xl border border-border bg-panel p-5 shadow-xl sm:p-8">
+    <main className="min-h-(--screen-height) bg-panel px-5 pt-3 pb-8 text-card">
+      <section>
         <button
           type="button"
           onClick={onBack}
-          className="rounded text-sm text-card-selected underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card-selected"
+          className="min-h-11 cursor-pointer font-bold text-primary"
         >
           Back
         </button>
-        <h1 className="mt-4 text-3xl font-bold">AI Settings</h1>
+        <h1 className="mt-2 text-[32px]">AI settings</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Configure AI models for cooperative games.
         </p>
@@ -120,7 +120,7 @@ function SettingsForm({
   return (
     <form onSubmit={(event) => void save(event)} className="mt-6 space-y-4">
       <section className="rounded-lg border border-border bg-background p-4">
-        <h2 className="text-lg font-semibold">OpenRouter</h2>
+        <h2 className="text-2xl">OpenRouter</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {profile.hasOpenRouterKey ? 'Key configured' : 'No key configured'}
         </p>
@@ -157,7 +157,7 @@ function SettingsForm({
       </section>
       <fieldset disabled={pending} className="rounded-lg border border-border bg-background p-4">
         <legend className="sr-only">Enabled models</legend>
-        <h2 className="text-lg font-semibold">Enabled models</h2>
+        <h2 className="text-2xl">Enabled models</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Choose models available for new AI teammates.
         </p>
@@ -165,7 +165,7 @@ function SettingsForm({
           {agentModels.map(({ id, label }) => (
             <label
               key={id}
-              className="flex min-h-11 items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm"
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border px-3 py-2 text-sm has-checked:border-card-selected has-checked:bg-card-selected/10"
             >
               <input
                 type="checkbox"

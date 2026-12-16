@@ -1,7 +1,5 @@
-import { useState } from 'react';
-import * as v from 'valibot';
-import { PLAYER_NAME_MAX_LENGTH, PlayerNameSchema } from '@regicide/protocol';
-import { Button } from '../ui/Button.tsx';
+import { useRef } from 'react';
+import { NicknameForm } from './NicknameForm.tsx';
 import { Wordmark } from './Wordmark.tsx';
 
 export function EntryScreen({
@@ -11,7 +9,6 @@ export function EntryScreen({
   onStartSolo,
   onOpenAiSettings,
   aiSummary,
-  aiConfigured,
 }: {
   loading: boolean;
   error: string | null;
@@ -19,89 +16,86 @@ export function EntryScreen({
   onStartSolo: (name: string) => void;
   onOpenAiSettings: () => void;
   aiSummary: string | null;
-  aiConfigured: boolean;
 }) {
-  const [nickname, setNickname] = useState('');
-  const [nicknameError, setNicknameError] = useState(false);
-
-  function start(action: (name: string) => void) {
-    const result = v.safeParse(PlayerNameSchema, nickname);
-    if (!result.success) {
-      setNicknameError(true);
-      return;
-    }
-    setNicknameError(false);
-    action(result.output);
-  }
-
+  const dialog = useRef<HTMLDialogElement>(null);
   return (
-    <main className="flex min-h-(--screen-height) items-center justify-center bg-background p-4 font-sans text-foreground">
-      <div className="w-full max-w-md rounded-xl border border-border bg-panel p-4 shadow-xl sm:p-8">
-        <Wordmark />
-        <div className="mt-8">
-          <label htmlFor="player-nickname" className="block text-sm font-medium">
-            Your nickname
-          </label>
-          <input
-            id="player-nickname"
-            type="text"
-            autoComplete="nickname"
-            maxLength={PLAYER_NAME_MAX_LENGTH}
-            value={nickname}
-            onChange={(event) => {
-              setNickname(event.target.value);
-              setNicknameError(false);
-            }}
-            disabled={loading}
-            aria-invalid={nicknameError}
-            aria-describedby={nicknameError ? 'nickname-error' : undefined}
-            className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card-selected"
-          />
-          {nicknameError && (
-            <p id="nickname-error" role="alert" className="mt-2 text-sm text-danger">
-              Enter a nickname of 1 to {PLAYER_NAME_MAX_LENGTH} characters without control
-              characters.
+    <main className="flex min-h-(--screen-height) flex-col bg-panel text-card">
+      <Wordmark />
+      <div className="px-6 pt-[clamp(16px,calc(50dvh-392px),30px)]">
+        <NicknameForm
+          pending={loading}
+          action="Create co-op game"
+          onSubmit={onCreateCoop}
+          onSolo={onStartSolo}
+        >
+          {loading && (
+            <p role="status" className="mt-3">
+              Loading game...
             </p>
           )}
-          <div className="mt-4 flex flex-col gap-4">
-            <Button
-              variant="secondary"
-              onClick={() => start(onStartSolo)}
-              disabled={loading}
-              className="w-full"
-            >
-              Start Solo Game
-            </Button>
-            <Button onClick={() => start(onCreateCoop)} disabled={loading} className="w-full">
-              Create Co-op Game
-            </Button>
-          </div>
-        </div>
-        <section className="mt-8 border-t border-border pt-6" aria-label="AI Settings">
-          <h2 className="text-lg font-semibold">AI Settings</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {aiSummary ?? 'Configure AI teammates before creating a co-op game.'}
-          </p>
-          <Button
-            variant="secondary"
-            className="mt-4 w-full"
+          {error && (
+            <p role="alert" className="mt-3 text-danger">
+              {error}
+            </p>
+          )}
+        </NicknameForm>
+        <p className="mt-[30px] mb-6 text-center text-[15px] leading-5 text-muted-foreground">
+          Joining friends? Open their invite link.
+        </p>
+      </div>
+      <footer className="mx-5 mt-auto border-t border-[#403d37] pt-[18px] pb-[33px] text-center font-bold">
+        <div className="-mx-5 grid grid-cols-[1fr_1px_1fr] items-center">
+          <button className="min-h-11 cursor-pointer" onClick={() => dialog.current?.showModal()}>
+            How to play
+          </button>
+          <span className="h-6 bg-[#625247]" />
+          <button
+            className="min-h-11 cursor-pointer disabled:opacity-50"
             onClick={onOpenAiSettings}
             disabled={loading}
           >
-            {aiConfigured ? 'AI Settings' : 'Configure AI'}
-          </Button>
-        </section>
-        {loading && (
-          <p role="status" className="mt-5 text-sm">
-            Loading game...
+            AI settings
+          </button>
+        </div>
+        {aiSummary && <p className="mt-2 text-sm font-normal text-muted-foreground">{aiSummary}</p>}
+      </footer>
+      <dialog
+        ref={dialog}
+        aria-labelledby="rules-title"
+        className="m-auto w-full max-w-[480px] rounded-2xl bg-panel text-card backdrop:bg-black/70"
+      >
+        <form
+          method="dialog"
+          className="sticky top-0 flex items-center justify-between bg-header px-5 py-2"
+        >
+          <h2 id="rules-title" className="text-2xl">
+            How to play
+          </h2>
+          <button className="min-h-11 cursor-pointer font-bold">Close</button>
+        </form>
+        <div className="space-y-4 p-5">
+          <p>Defeat all 12 enemies together. If anyone cannot cover an attack, everyone loses.</p>
+          <h3 className="text-xl">Play a card</h3>
+          <p>
+            Attack for its value. You can combine matching numbers up to a total of 10, or pair a
+            card with an Animal Companion worth 1.
           </p>
-        )}
-        {error && (
-          <p role="alert" className="mt-5 text-sm text-danger">
-            {error}
+          <h3 className="text-xl">Apply its suit</h3>
+          <p>
+            Hearts return discarded cards to the Tavern. Diamonds draw cards. Clubs double damage.
+            Spades reduce enemy attack. The enemy blocks its own suit.
           </p>
-        )}
-      </div>
+          <h3 className="text-xl">Resolve the attack</h3>
+          <p>
+            If the enemy falls, play again. Deal exactly its remaining health to put it on top of
+            the Tavern deck.
+          </p>
+          <p>
+            Otherwise, discard cards worth at least the remaining attack. Yielding skips your
+            attack, not the enemy’s.
+          </p>
+        </div>
+      </dialog>
     </main>
   );
 }

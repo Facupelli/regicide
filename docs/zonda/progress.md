@@ -1,6 +1,6 @@
 # Zonda progress
 
-**Next: Step 04 - Home, invitations and AI settings.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
+**Next: Step 05 - Lobby.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
 
 Update this pointer and the table at the end of each session. A blocked or partially verified step stays open. Never mark an unobserved behavior as verified.
 
@@ -10,7 +10,7 @@ Update this pointer and the table at the end of each session. A blocked or parti
 | 01 | Lightweight baseline | Complete |
 | 02 | Theme, shell and shared controls | Complete |
 | 03 | Card rendering | Complete |
-| 04 | Home, invitations and AI settings | Pending |
+| 04 | Home, invitations and AI settings | Complete |
 | 05 | Lobby | Pending |
 | 06 | Table, enemy and battlefield | Pending |
 | 07 | Hand and turn surfaces | Pending |
@@ -57,6 +57,14 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - VERIFIED in live solo at 390x844, 1x: sampled animation frames during button activation rather than after the CLI returned. The moving 2 of diamonds showed rank 2 and loaded `diamonds.svg` at full opacity, moving from y678 to y570 before landing at y261 (64x96). Health 20 to 18, no draw due to immunity. Discarding 10 of clubs showed loaded `clubs-10.svg` moving from y699 to y597, shrinking from 72.6x108.9 to 36x54. Discard 0 to 1, attack controls restored. Draw motion not separately observed.
 - VERIFIED 200% layout equivalent for 1440x900 via 720x450 CSS viewport at DPR 2 (`../zonda-evidence/step-03/zoom-equivalent.png`, `zoom-selected.png`). Body width 720, focused 4 of diamonds bottom 437.5, Space selected it, Shift+Tab reached Play cards at y78.5-132.5, Enter played it. Native browser zoom shortcut did not change DPR; this checks reflow and keyboard reachability, not browser chrome zoom.
 - Next: Step 04. Read its Home and invitation references and inspect the existing entry and AI settings flows.
+
+### 04 - Home, invitations and AI settings | Complete
+
+- Started clean at `7bf8f9a`. Updated `apps/web/src/App.tsx`, `entry/{Wordmark,EntryScreen,InvitationScreen,NicknameForm}.tsx` and `profile/AiSettingsScreen.tsx`. Shared validated nickname form and scene, live footer, brief How to play dialog (full rules in 12), themed settings and recovery. No transport changes or new tests.
+- VERIFIED: `pnpm check` and `git diff --check` passed after formatting and lint fixes. Browser: blank nickname rejected, corrected to create co-op, separate guest rejected blank with invite retained, joined as Luz and query cleared, reloaded into same lobby. Malformed link rejected. Solo opened with Tavern 32, Discard 0. Opening host invitation warned about replacement; Resume restored solo. Rules opened and Escape closed. AI settings showed no key and model choices; no credentials entered or paid calls. No console errors observed. Browser stopped.
+- Compared `../zonda-evidence/step-04/{ref80,ref916}.png` (normalized Home crops) with `home.png`, `invite.png` at 390x844 1x. Scene and actions aligned (Home y537/606, join y650); focus rings present, minor label baseline differences. `desktop.png`, `invite-desktop.png` at 1440x900 show centered 480px columns, all controls visible; Home bottom padding scrolls 21px. `short.png` at 320x568 shows keyboard-reachable join and back. `keyboard-height.png` at 390x400 mobile/touch 1x shows focused field and both actions visible with reduced available height. `settings.png` captures settings.
+- NOT VERIFIED: physical soft keyboard / OS insets (used reduced viewport and keyboard navigation), native zoom, forced restore or profile failures, key mutation and actual replacement. Recheck device behavior at 09. No motion emulation available; static entry frames.
+- Next: Step 05 only. Open Lobby references and inspect host/guest permissions and AI controls.
 
 ## Entry template for subsequent sessions
 

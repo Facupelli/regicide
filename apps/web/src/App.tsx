@@ -115,7 +115,13 @@ function App() {
   }
 
   if (invitation?.status === 'invalid' && currentGameId) {
-    return <InvitationScreen error="Invalid invitation link." onBack={leaveInvitation} />;
+    return (
+      <InvitationScreen
+        error="Invalid invitation link."
+        onBack={leaveInvitation}
+        onResume={leaveInvitation}
+      />
+    );
   }
 
   if (invitation?.status === 'valid' && currentGameId && currentGameId !== invitation.gameId) {
@@ -216,7 +222,6 @@ function App() {
       onStartSolo={session.startSolo}
       onOpenAiSettings={openSettings}
       aiSummary={aiSummary}
-      aiConfigured={Boolean(view && (view.hasOpenRouterKey || view.enabledModels.length > 0))}
     />
   );
 }
