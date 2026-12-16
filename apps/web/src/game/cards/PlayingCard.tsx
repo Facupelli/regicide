@@ -18,8 +18,8 @@ function artwork(card?: Card) {
 
 const sizes: Record<CardVariant, string> = {
   hand: 'w-[var(--hand-card-width,clamp(4.5rem,19vw,6.5rem))] shrink-0 lg:w-[clamp(4rem,6.4vw,5.5rem)]',
-  enemy: 'w-[clamp(5rem,12svh,6rem)] sm:w-[clamp(5rem,12svh,9rem)] lg:w-36',
-  played: 'w-16 shrink-0 sm:w-18 lg:w-16',
+  enemy: 'w-[clamp(80px,min(27vw,13dvh),104px)]',
+  played: 'w-(--play-width) shrink-0 not-last:mr-(--overlap) not-last:[--inset:var(--covered)]',
   pile: 'w-[var(--pile-card-width,36px)]',
 };
 
@@ -30,10 +30,15 @@ function BattlefieldIndex({ card }: { card: Exclude<Card, { kind: 'jester' }> })
   return (
     <span
       aria-hidden="true"
-      className={`flex size-full flex-col items-center justify-center gap-1 rounded-[7%/5%] bg-card font-display text-3xl leading-none font-bold uppercase ${red ? 'text-suit-red' : 'text-suit-black'}`}
+      className={`flex size-full flex-col items-center justify-center gap-1 rounded-[7%/5%] bg-card pr-[var(--inset,0px)] font-display text-[calc(var(--play-width)*0.5)] leading-none font-bold uppercase ${red ? 'text-suit-red' : 'text-suit-black'}`}
     >
       {mark}
-      <img className="w-1/3" src={`${assets}icons/${card.suit}.svg`} alt="" draggable={false} />
+      <img
+        className="w-[calc(var(--play-width)/3)]"
+        src={`${assets}icons/${card.suit}.svg`}
+        alt=""
+        draggable={false}
+      />
     </span>
   );
 }

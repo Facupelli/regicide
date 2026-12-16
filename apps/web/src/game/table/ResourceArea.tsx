@@ -3,126 +3,73 @@ import { gamePresentationAnchor } from '../presentation/game-presentation.types.
 import type { TableProps } from './table.types.ts';
 import { PlayingCard } from '../cards/PlayingCard.tsx';
 
-function ResourcePile({
-  label,
-  count,
-  jester = false,
-  className,
-  usable = false,
-  actionPending = false,
-  onUse,
-  cardElementRef,
-}: {
-  label: string;
-  count: number;
-  jester?: boolean;
-  className: string;
-  usable?: boolean;
-  actionPending?: boolean;
-  onUse?: () => void;
-  cardElementRef?: (element: HTMLElement | null) => void;
-}) {
-  const contents = (
-    <>
-      <div className="relative">
-        {!jester && count > 1 && (
-          <span aria-hidden="true" className="absolute -top-1 -left-1">
-            <PlayingCard variant="pile" />
-          </span>
-        )}
-        <PlayingCard
-          {...(cardElementRef ? { elementRef: cardElementRef } : {})}
-          variant="pile"
-          label={`${label} pile`}
-          {...(jester ? { card: { kind: 'jester' as const, id: 'solo-resource' } } : {})}
-        />
-        <span
-          className="absolute right-0 bottom-0 flex min-h-[26px] min-w-[26px] translate-x-1/3 translate-y-1/3 items-center justify-center rounded-full border border-card-border bg-panel px-1 text-sm leading-none font-bold text-foreground shadow-md"
-          aria-hidden="true"
-        >
-          {count}
-        </span>
-      </div>
-      <span className="mt-1 text-xs text-muted-foreground">{label}</span>
-    </>
-  );
-  const classes = `flex min-w-0 flex-col items-center justify-center gap-0.5 text-center ${className}`;
-  if (jester) {
-    return (
-      <button
-        type="button"
-        className={`${classes} rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card-selected enabled:cursor-pointer enabled:hover:brightness-125 disabled:cursor-not-allowed`}
-        aria-label={
-          usable
-            ? `Use Solo Jester (${count} remaining)`
-            : `Solo Jesters: ${count} remaining, unavailable`
-        }
-        disabled={!usable || actionPending}
-        onClick={onUse}
-      >
-        {contents}
-        {!usable && <span className="text-xs text-muted-foreground">Unavailable</span>}
-      </button>
-    );
+export function SoloJesters({ view, actionPending, actionsDisabled, onAction }: TableProps) {
+  if (view.soloJestersRemaining === null) {
+    return null;
   }
-  return (
-    <div className={classes} role="img" aria-label={`${label}: ${count} cards`}>
-      {contents}
-    </div>
-  );
-}
-
-export function ResourceArea({
-  view,
-  hasOpponents,
-  actionPending,
-  actionsDisabled,
-  onAction,
-}: Pick<TableProps, 'view' | 'actionPending' | 'actionsDisabled' | 'onAction'> & {
-  hasOpponents: boolean;
-}) {
-  const { registerAnchor, displayedPiles } = useGamePresentation();
   const usable =
     view.status === 'active' &&
     (view.interaction.kind === 'turn' || view.interaction.kind === 'damage-discard') &&
     view.interaction.canUseSoloJester;
-
   return (
-    <section className="contents" aria-label="Game resources">
-      <ResourcePile
-        label="Castle"
-        count={view.castle.remainingCards}
-        className={`col-start-1 lg:row-start-2 lg:mt-0 lg:self-stretch ${!hasOpponents && (view.status === 'active' || view.result === 'loss') ? 'mt-10 self-start sm:mt-[4.25rem]' : 'self-center'} ${hasOpponents ? 'row-start-2' : 'row-start-1'}`}
-      />
-      <div
-        className={`col-span-3 flex items-start lg:contents ${hasOpponents ? 'row-start-5' : 'row-start-4'} ${view.soloJestersRemaining !== null ? 'justify-between' : 'justify-center'}`}
-      >
-        <div className="flex items-start gap-6 lg:contents">
-          <ResourcePile
-            label="Tavern"
-            cardElementRef={(element) => registerAnchor(gamePresentationAnchor.tavern, element)}
-            count={displayedPiles?.tavernCount ?? view.tavern.remainingCards}
-            className="lg:col-start-3 lg:row-start-2"
-          />
-          <ResourcePile
-            label="Discard"
-            cardElementRef={(element) => registerAnchor(gamePresentationAnchor.discard, element)}
-            count={displayedPiles?.discardCount ?? view.discard.cards.length}
-            className="lg:col-start-1 lg:row-start-3"
-          />
+    <button
+      type="button"
+      className="flex min-h-11 items-center gap-3 text-sm font-bold disabled:opacity-60 [--pile-card-width:26px]"
+      disabled={!usable || actionPending || actionsDisabled}
+      onClick={() => onAction({ kind: 'use-solo-jester' })}
+      aria-label={`Use Solo Jester (${view.soloJestersRemaining} remaining)`}
+    >
+      <PlayingCard variant="pile" card={{ kind: 'jester', id: 'solo-resource' }} />
+      Solo Jesters · {view.soloJestersRemaining}
+    </button>
+  );
+}
+
+export function ResourceArea({ view }: Pick<TableProps, 'view'>) {
+  const { registerAnchor, displayedPiles } = useGamePresentation();
+  const piles = [
+    ['Castle', view.castle.remainingCards, null],
+    [
+      'Tavern',
+      displayedPiles?.tavernCount ?? view.tavern.remainingCards,
+      gamePresentationAnchor.tavern,
+    ],
+    [
+      'Discard',
+      displayedPiles?.discardCount ?? view.discard.cards.length,
+      gamePresentationAnchor.discard,
+    ],
+  ] as const;
+  return (
+    <section aria-label="Game resources" className="flex h-[104px] justify-between px-[11%] pt-3">
+      {piles.map(([label, count, anchor]) => (
+        <div
+          key={label}
+          role="img"
+          aria-label={`${label}: ${count} cards`}
+          className="flex w-12 flex-col items-center gap-2 text-[13px] text-muted-foreground"
+        >
+          <div className="relative">
+            {count > 1 && (
+              <span aria-hidden="true" className="absolute top-1 left-1">
+                <PlayingCard variant="pile" />
+              </span>
+            )}
+            <PlayingCard
+              variant="pile"
+              elementRef={(element) => {
+                if (anchor) {
+                  registerAnchor(anchor, element);
+                }
+              }}
+            />
+            <strong className="absolute -right-3 -bottom-2 grid size-[26px] place-items-center rounded-full border border-card-border bg-panel text-sm text-foreground">
+              {count}
+            </strong>
+          </div>
+          {label}
         </div>
-        {view.soloJestersRemaining !== null && (
-          <ResourcePile
-            label="Solo Jesters"
-            count={view.soloJestersRemaining}
-            jester
-            usable={usable}
-            actionPending={actionPending || actionsDisabled}
-            onUse={() => onAction({ kind: 'use-solo-jester' })}
-            className="lg:col-start-3 lg:row-start-3"
-          />
-        )}
-      </div>
+      ))}
     </section>
   );
 }

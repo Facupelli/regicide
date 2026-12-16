@@ -1,6 +1,6 @@
 # Zonda progress
 
-**Next: Step 06 - Table, enemy and battlefield.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
+**Next: Step 07 - Hand and turn surfaces.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
 
 Update this pointer and the table at the end of each session. A blocked or partially verified step stays open. Never mark an unobserved behavior as verified.
 
@@ -12,7 +12,7 @@ Update this pointer and the table at the end of each session. A blocked or parti
 | 03 | Card rendering | Complete |
 | 04 | Home, invitations and AI settings | Complete |
 | 05 | Lobby | Complete |
-| 06 | Table, enemy and battlefield | Pending |
+| 06 | Table, enemy and battlefield | Complete |
 | 07 | Hand and turn surfaces | Pending |
 | 08 | Overlay, decision and results presentation | Pending |
 | 09 | Visual checkpoint before UX | Pending |
@@ -80,6 +80,14 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - `bin/browser` rejected navigation to Chrome site settings. Opening a blank tab left the host document reporting focus, and a background-tab attempt did not surface the manual field. No clipboard rejection observed. Native Share was unavailable. No new visual changes or captures.
 - VERIFIED by the owner: the manual copy fallback works when the browser denies clipboard writes.
 - Next: Step 06. Open the Board and Desktop references and inspect the table components, presentation anchors and game view.
+
+### 06 - Table, enemy and battlefield | Complete
+
+- Started clean at `a88b876`. Changed `apps/web/src/game/PlayingScreen.tsx`, `cards/PlayingCard.tsx` and `table/{GameTable,PlayerArea,ResourceArea,EnemyArea,BattleArea}.tsx`. Centered charcoal table, teammates and solo ability, stacked piles, enemy stats, grouped responsive plays with internal scrolling. Menu lists players and History lists current enemy cards only. Full overlays/history remain later work. Existing decision and hand surfaces retained.
+- VERIFIED: `pnpm check`, `git diff --check`. Real solo showed 2 Jesters and 0 discard. Animal diamond + 8 spades overlapped with readable indices, changed Tavern 32 to 30, health 20 to 11 and shield 0 to 9, leaving 1 damage. Four humans via host UI and three HTTP joins: fixed repeated Player prefixes, saw long-name truncation and 5-card counts. Single Jester cancelled immunity and choosing Luz transferred play. Browser commands timed out on initial attempts; retried after observing current state. No console errors on successful flows. Browser stopped.
+- Compared normalized Board and Desktop in `../zonda-evidence/step-06/{board,desktop}.png` against `solo.png`, `play.png`, `team.png`, `jester.png`, `active.png` (390x844), `short.png` (320x568), `wide.png` (1440x900), 1x. Header, stacks, portrait and play heading close to reference; stats a few px higher, suit lighter, one group centered, legacy actions lower. Desktop centered. No reduced-motion emulation available. Short screens scroll.
+- VERIFIED by the owner: two-row wrapping, seven plays totaling 12 cards and overflow scrolling all worked as expected.
+- Next: Step 07. Open the Turn and Board references and inspect the hand, decision controls, selection logic and presentation timelines.
 
 ## Entry template for subsequent sessions
 

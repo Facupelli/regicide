@@ -2,81 +2,72 @@ import type { BattleView, Suit } from '@regicide/protocol';
 import { useGamePresentation } from '../presentation/GamePresentationContext.ts';
 import { gamePresentationAnchor } from '../presentation/game-presentation.types.ts';
 import { PlayingCard } from '../cards/PlayingCard.tsx';
-import { HeartIcon, ShieldIcon, SwordIcon } from './GameStatIcons.tsx';
 
 const blockedSuitEffects: Record<Suit, string> = {
-  clubs: 'no double damage',
-  diamonds: 'no draws',
-  hearts: 'no healing',
-  spades: 'no attack reduction',
+  clubs: 'No double damage',
+  diamonds: 'No draws',
+  hearts: 'No healing',
+  spades: 'No attack reduction',
 };
 
-export function EnemyArea({
-  battle,
-  hasOpponents,
-}: {
-  battle: BattleView | undefined;
-  hasOpponents: boolean;
-}) {
+export function EnemyArea({ battle }: { battle: BattleView | undefined }) {
   const { registerAnchor } = useGamePresentation();
+  if (!battle) {
+    return <p className="text-center">The Castle is clear.</p>;
+  }
+  const health = Math.max(0, battle.enemyHealth - battle.damageDealt);
+  const { rank, suit } = battle.enemy;
   return (
     <section
-      className={`flex items-center gap-4 lg:col-span-1 lg:col-start-2 lg:row-start-2 lg:flex-row lg:justify-center lg:gap-6 lg:text-left ${hasOpponents ? 'col-span-2 col-start-2 row-start-2 flex-row justify-start text-left' : 'col-span-3 col-start-1 row-start-1 flex-col justify-center text-center'}`}
       aria-label="Enemy"
+      className="mx-auto flex w-[90%] max-w-[350px] items-center justify-between gap-4 pl-[4%]"
     >
-      {battle ? (
-        <>
-          <PlayingCard
-            card={battle.enemy}
-            variant="enemy"
-            elementRef={(element) => registerAnchor(gamePresentationAnchor.enemy, element)}
+      <div className="-rotate-4">
+        <PlayingCard
+          card={battle.enemy}
+          variant="enemy"
+          elementRef={(element) => registerAnchor(gamePresentationAnchor.enemy, element)}
+        />
+      </div>
+      <div className="w-[197px] min-w-0 text-[15px] text-muted-foreground">
+        <h2 className="font-display text-[clamp(19px,6.2vw,24px)] leading-tight font-bold text-foreground">
+          <span className="capitalize">{rank}</span> of <span className="capitalize">{suit}</span>
+        </h2>
+        <div className="mt-2 flex justify-between">
+          Health{' '}
+          <strong className="text-base text-foreground" data-verify="enemy-health">
+            {health} / {battle.enemyHealth}
+          </strong>
+        </div>
+        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-border/60">
+          <div
+            className="h-full rounded-full bg-primary"
+            style={{ width: `${(100 * health) / battle.enemyHealth}%` }}
           />
-          <div className="min-w-0 space-y-1.5 lg:max-w-64 lg:space-y-3">
-            <div
-              className={`flex text-sm lg:block lg:space-y-3 ${hasOpponents ? 'flex-col items-start gap-1.5' : 'items-center justify-center gap-3'}`}
-            >
-              <div
-                className={`${hasOpponents ? 'flex gap-2' : 'contents'} lg:flex lg:justify-start lg:gap-4`}
-              >
-                <span className="inline-flex items-center gap-1">
-                  <span className="sr-only">Health </span>
-                  <HeartIcon className="size-4" />
-                  <strong className="whitespace-nowrap" data-verify="enemy-health">
-                    {Math.max(0, battle.enemyHealth - battle.damageDealt)} / {battle.enemyHealth}
-                  </strong>
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="sr-only">Attack </span>
-                  <SwordIcon className="size-4" />
-                  <strong data-verify="enemy-attack">{battle.enemyAttack}</strong>
-                  {battle.shield > 0 && (
-                    <span className="whitespace-nowrap text-muted-foreground">
-                      <span className="sr-only">Effective attack </span>(
-                      {Math.max(0, battle.enemyAttack - battle.shield)})
-                    </span>
-                  )}
-                </span>
-              </div>
-              <div className={`${hasOpponents ? 'flex' : 'contents'} lg:flex lg:justify-start`}>
-                <span className="inline-flex items-center gap-1">
-                  <span className="sr-only">Shield </span>
-                  <ShieldIcon className="size-4" />
-                  <strong data-verify="enemy-shield">{battle.shield}</strong>
-                </span>
-              </div>
-            </div>
-            <p
-              className={`text-xs text-muted-foreground lg:whitespace-normal ${hasOpponents ? 'whitespace-normal' : 'whitespace-nowrap'}`}
-            >
-              {battle.immunityCancelled
-                ? 'Suit immunity cancelled'
-                : `Immune to ${battle.enemy.suit}: ${blockedSuitEffects[battle.enemy.suit]}`}
-            </p>
-          </div>
-        </>
-      ) : (
-        <p className="text-lg font-semibold">The Castle is clear.</p>
-      )}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-x-8">
+          <span>
+            Attack{' '}
+            <strong className="ml-1 text-base text-foreground" data-verify="enemy-attack">
+              {battle.enemyAttack}
+            </strong>
+          </span>
+          <span>
+            Shield{' '}
+            <strong className="ml-1 text-base text-card-selected" data-verify="enemy-shield">
+              {battle.shield}
+            </strong>
+          </span>
+        </div>
+        <p className="mt-3 flex items-center gap-2 text-sm text-foreground">
+          <img
+            className="w-3 brightness-0 invert-[70%] sepia-[60%] saturate-[1500%] hue-rotate-[325deg]"
+            src={`${import.meta.env.BASE_URL}zonda/icons/${suit}.svg`}
+            alt={suit}
+          />
+          {battle.immunityCancelled ? 'Immunity cancelled' : blockedSuitEffects[suit]}
+        </p>
+      </div>
     </section>
   );
 }

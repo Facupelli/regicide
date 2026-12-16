@@ -4,7 +4,7 @@ import { DecisionArea } from './DecisionArea.tsx';
 import { EnemyArea } from './EnemyArea.tsx';
 import { PlayerArea } from './PlayerArea.tsx';
 import { PlayerHand } from './PlayerHand.tsx';
-import { ResourceArea } from './ResourceArea.tsx';
+import { ResourceArea, SoloJesters } from './ResourceArea.tsx';
 import type { TableProps } from './table.types.ts';
 
 export function GameTable(props: TableProps) {
@@ -13,40 +13,53 @@ export function GameTable(props: TableProps) {
   const hasOpponents = view.players.some((player) => player.id !== view.viewer.id);
   return (
     <div
-      className={`grid min-h-(--screen-height) grid-cols-[minmax(4rem,5rem)_minmax(0,1fr)_minmax(4rem,5rem)] gap-x-2 gap-y-4 px-3 py-3 text-foreground lg:grid-cols-[minmax(6rem,8rem)_minmax(0,1fr)_minmax(6rem,8rem)] lg:grid-rows-[auto_auto_minmax(7rem,18rem)_auto_auto] lg:content-center lg:gap-x-4 lg:gap-y-2 lg:px-6 lg:py-4 ${hasOpponents ? 'grid-rows-[auto_auto_auto_1fr_auto_auto]' : 'grid-rows-[auto_auto_1fr_auto_auto]'}`}
+      className="mx-auto flex min-h-[min(844px,var(--screen-height))] w-full flex-col bg-[radial-gradient(ellipse_at_50%_42%,#423830,#27231f_65%,#161411)] text-foreground"
       data-verify="other-players"
     >
-      <PlayerArea view={view} />
-      <EnemyArea battle={battle} hasOpponents={hasOpponents} />
-      <BattleArea battle={battle} hasOpponents={hasOpponents} />
-      <DecisionArea
-        view={view}
-        selectedCardIds={selectedCardIds}
-        actionPending={props.actionPending}
-        actionsDisabled={props.actionsDisabled}
-        actionError={props.actionError}
-        onAction={props.onAction}
-        onNewGame={props.onNewGame}
-        onReturnHome={props.onReturnHome}
-        hasOpponents={hasOpponents}
-        playSelection={evaluatePlaySelection(view.viewer.hand, selectedCardIds)}
-        selectedDamage={selectedDamageValue(view.viewer.hand, selectedCardIds)}
-      />
-      <ResourceArea
-        view={view}
-        actionPending={props.actionPending}
-        actionsDisabled={props.actionsDisabled}
-        onAction={props.onAction}
-        hasOpponents={hasOpponents}
-      />
-      <PlayerHand
-        view={view}
-        selectedCardIds={selectedCardIds}
-        onToggleCard={props.onToggleCard}
-        actionPending={props.actionPending}
-        actionsDisabled={props.actionsDisabled}
-        hasOpponents={hasOpponents}
-      />
+      <header className="flex min-h-[60px] items-center border-b border-muted bg-header pr-2 pl-4">
+        <PlayerArea view={view} />
+        <SoloJesters {...props} />
+        <button
+          type="button"
+          className="ml-auto size-11 shrink-0 text-xl"
+          popoverTarget="table-menu"
+          aria-label="Game menu"
+        >
+          ☰
+        </button>
+        <div
+          popover="auto"
+          id="table-menu"
+          className="m-auto max-w-[90vw] rounded-xl bg-panel p-5 text-foreground backdrop:bg-black/50"
+        >
+          <h2 className="font-display text-xl">Players</h2>
+          {view.players.map((player) => (
+            <p key={player.id} className="wrap-anywhere">
+              {player.name}
+              {player.id === view.viewer.id && ' (You)'} · {player.handSize} cards
+            </p>
+          ))}
+          <button
+            type="button"
+            className="mt-3 min-h-11 font-bold text-primary"
+            popoverTarget="table-menu"
+          >
+            Back to game
+          </button>
+        </div>
+      </header>
+      <ResourceArea view={view} />
+      <EnemyArea battle={battle} />
+      <BattleArea battle={battle} />
+      <div className="mt-auto grid grid-cols-3 gap-y-3 p-3">
+        <DecisionArea
+          {...props}
+          hasOpponents={hasOpponents}
+          playSelection={evaluatePlaySelection(view.viewer.hand, selectedCardIds)}
+          selectedDamage={selectedDamageValue(view.viewer.hand, selectedCardIds)}
+        />
+        <PlayerHand {...props} hasOpponents={hasOpponents} />
+      </div>
     </div>
   );
 }
