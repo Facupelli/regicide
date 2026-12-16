@@ -42,15 +42,13 @@ export function PlayerHand({
                 {candidate.reason}
               </p>
             )}
-            <div
-              className="w-(--hand-card-width)"
-              style={{ transform: `translateY(${position ** 2 * 9}px) rotate(${position * 9}deg)` }}
-            >
+            <div className="relative z-0 w-(--hand-card-width)">
               <PlayingCard
                 card={card}
                 variant="hand"
+                fan={{ offsetY: position ** 2 * 9, rotation: position * 9 }}
                 elementRef={(element) =>
-                  registerAnchor(gamePresentationAnchor.card(card.id), element, position * 9)
+                  registerAnchor(gamePresentationAnchor.card(card.id), element)
                 }
                 selected={selected}
                 unavailableReason={candidate?.kind === 'invalid' ? candidate.reason : undefined}

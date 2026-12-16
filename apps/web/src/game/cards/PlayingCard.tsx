@@ -1,5 +1,6 @@
 import type { Card } from '@regicide/protocol';
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef, type CSSProperties } from 'react';
+import { duration, easing } from '../presentation/motion.ts';
 import { InspectCard } from '../table/sheet-context.ts';
 import { assets, artwork } from './artwork.ts';
 import { cardLabel } from './card-label.ts';
@@ -35,7 +36,8 @@ export function BattlefieldIndex({ card }: { card: Exclude<Card, { kind: 'jester
 
 const cardStates = {
   normal: '',
-  selected: '-translate-y-[18px] ring-3 ring-card-selected',
+  selected:
+    'shadow-lg after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-3 after:ring-card-selected',
   unavailable: 'cursor-not-allowed brightness-75',
   pending: 'cursor-wait brightness-75',
 } as const;
@@ -50,6 +52,7 @@ export function PlayingCard({
   disabled = false,
   onToggle,
   elementRef,
+  fan,
 }: {
   card?: Card;
   variant: CardVariant;
@@ -60,6 +63,7 @@ export function PlayingCard({
   disabled?: boolean;
   onToggle?: (() => void) | undefined;
   elementRef?: (element: HTMLElement | null) => void;
+  fan?: { offsetY: number; rotation: number };
 }) {
   const inspect = useContext(InspectCard);
   const timer = useRef<number | undefined>(undefined);
@@ -84,17 +88,26 @@ export function PlayingCard({
   } else if (unavailableReason) {
     state = 'unavailable';
   }
+  const style = fan
+    ? ({
+        '--hand-card-y': `${fan.offsetY - (selected ? 18 : 0)}px`,
+        '--hand-card-duration': `${selected ? duration.selection : duration.deselection}s`,
+        '--hand-card-easing': `cubic-bezier(${(selected ? easing.pickup : easing.settle).join(', ')})`,
+        transform: `rotate(${fan.rotation * (selected ? 0.5 : 1)}deg)`,
+      } as CSSProperties)
+    : undefined;
   const classes = [
-    'relative block aspect-2/3 rounded-[7%/5%] shadow-md',
+    'relative block aspect-2/3 rounded-[7%/5%]',
+    !selected && 'shadow-md',
     sizes[variant],
     invisible && 'invisible',
     cardStates[state],
     variant === 'hand' &&
-      'transition-[translate,box-shadow,filter] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
+      'translate-y-(--hand-card-y) transition-[translate,transform,box-shadow] duration-(--hand-card-duration) ease-(--hand-card-easing) motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
     onToggle &&
       !disabled &&
       !unavailableReason &&
-      `cursor-pointer hover:shadow-xl ${selected ? '' : 'hover:-translate-y-1'}`,
+      `cursor-pointer ${selected ? '' : 'hover:translate-y-[calc(var(--hand-card-y)-4px)]'}`,
     disabled && cardStates.pending,
   ]
     .filter(Boolean)
@@ -111,6 +124,7 @@ export function PlayingCard({
       <button
         ref={elementRef}
         type="button"
+        style={style}
         className={`${classes} select-none [-webkit-touch-callout:none]`}
         data-verify={`${variant === 'played' ? 'current-play' : variant}-card`}
         aria-keyshortcuts="I"
@@ -167,6 +181,7 @@ export function PlayingCard({
   return (
     <span
       ref={elementRef}
+      style={style}
       className={classes}
       role="img"
       aria-label={name}

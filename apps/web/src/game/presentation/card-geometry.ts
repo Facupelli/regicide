@@ -19,12 +19,13 @@ export function measureAnchor(anchor: Anchor | undefined): CardGeometry | null {
     return null;
   }
   const style = getComputedStyle(element);
+  const matrix = style.transform === 'none' ? null : new DOMMatrixReadOnly(style.transform);
   return {
     centerX: bounds.left + bounds.width / 2,
     centerY: bounds.top + bounds.height / 2,
     width: parseFloat(style.width) || element.offsetWidth,
     height: parseFloat(style.height) || element.offsetHeight,
-    rotation,
+    rotation: rotation + (matrix ? (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI : 0),
   };
 }
 
