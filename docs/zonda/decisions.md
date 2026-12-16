@@ -41,6 +41,10 @@ The owner approved closing Step 11 without the remaining scenarios listed in [pr
 - Keep Players reachable from Game settings. Inspect hand provides separate targets for overlapping cards without changing selection. No working audio was found, so omit Sound effects per the interaction contract.
 - `zonda.previews` and `zonda.reducedMotion` are local preferences, with session-only fallback when storage is unavailable. OS reduced motion takes precedence over the local switch; skipping presentation never skips a confirmed view update.
 
+## Step 12 - Verification exception
+
+The owner approved closing Step 12 without the remaining manual checks listed in [progress](progress.md). They remain unverified, not passed, and do not block Step 13.
+
 ## Recording later decisions
 
 Append the step number, context, decision, rationale, affected files or contracts, and any owner approval or follow-up. Do not silently rewrite an approved constraint. Keep routine evidence in [progress](progress.md).

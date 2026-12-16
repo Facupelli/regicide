@@ -1,6 +1,6 @@
 # Zonda progress
 
-**Next: Resume Step 12 - finish gesture, motion and zoom verification.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
+**Next: Step 13 - Public history, outcomes and continuity.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
 
 Update this pointer and the table at the end of each session. A blocked or partially verified step stays open. Never mark an unobserved behavior as verified.
 
@@ -18,7 +18,7 @@ Update this pointer and the table at the end of each session. A blocked or parti
 | 09 | Visual checkpoint before UX | Complete |
 | 10 | Private planning and selection reconciliation | Complete |
 | 11 | Accurate forecasts and safe decisions | Complete |
-| 12 | Inspection, rules, preferences and accessibility | In progress |
+| 12 | Inspection, rules, preferences and accessibility | Complete |
 | 13 | Public history, outcomes and continuity | Pending |
 | 14 | Final verification and polish | Pending |
 
@@ -132,13 +132,14 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - NOT VERIFIED: exact Queen 23/30 example with six discards, two fours for eight, rapid repeat submission, zero/no-defense or accept defeat, fatal yield 15 vs 14 including Decisions comparison, outside dismissal and live revision invalidation. Solo yield is illegal by streak, multiplayer has no solo rescue, so no legal yield with that rescue found. No injected state. The owner approved closing Step 11 with these checks outstanding. Future follow-up: consider a deterministic flow to reach these states for manual verification. No such flow was added.
 - Next: Step 12 only - inspection, rules, preferences and accessibility.
 
-### 12 - Inspection, rules, preferences and accessibility | In progress
+### 12 - Inspection, rules, preferences and accessibility | Complete
 
 - Started `83069db` preserving all pending work through Step 11. Web only: `src/{main.tsx,entry/EntryScreen.tsx}`, `src/game/{HowToPlay.tsx,Preferences.tsx,preferences-context.ts,cards/{PlayingCard.tsx,Inspection.tsx,artwork.ts},presentation/GamePresentationProvider.tsx,table/{DecisionArea.tsx,GameSettings.tsx,GameTable.tsx,TableSheet.tsx,sheet-context.ts}}`. No new tests, dependencies or boundary changes.
 - Added hold/context menu/I inspection and a full-size list via Game menu > Inspect hand. Shared rules, local switches, OS motion subscription and presentation bypass, live turn notices, native modal focus and touch handle dismissal. No working audio found, so no sound switch.
 - VERIFIED: `pnpm check`, `git diff --check`. Home rules and Escape focus return. Solo at 390x844: mouse selection, I and Shift+F10 opened Ace of Hearts with Guanaco, full art and Heart power. Escape restored pressed card; Space deselected. Nested Inspect hand > 2 of Diamonds returned focus through both sheets. Local previews off and reduced motion on survived reload; computed card transition property none. Two selected kept current 20/20, attack 10, shield 0, unavailable reason and legal Play 2 cards. Submitted into defense 0/10 with Discard disabled. HTTP host yielded and discarded a 10 while browser guest read History: modal status changed Turn: Luz to Your turn, Close retained focus, Escape returned to History. Final flows had no console errors. Browser stopped.
 - `../zonda-evidence/step-12/{inspect,settings}-compare.png`: 1x Reference/Controls against 390x844 and centered 1440x900 column. Settings top within a few pixels after tightening navigation, two switches and extra Inspect hand/Players rows. Same 142px art width; different live Ace, extra companion name and keyboard focus ring. `short.png` 320x568 touch viewport (no page overflow); `landscape.png` showed focus offscreen after rotation. Fixed via sheet resize observation, retested 568x320: Inspect hand bottom 226, footer visible (`landscape-fixed.png`).
-- NOT VERIFIED: real long hold/release, physical right-click, touch swipe dismissal, OS motion changes, true 200% zoom, spoken screen reader output and reconnect mid-animation. Browser wrapper supports touch viewport emulation but not direct long press/right-click or OS motion overrides; Ctrl++ did not change viewport or pixel ratio. Next: use a touch device and desktop browser with these controls to verify without injecting events or state, check focus and selection after dismissal, and record outcomes before closing Step 12. Do not start Step 13.
+- NOT VERIFIED: real long hold/release, physical right-click, touch swipe dismissal, OS motion changes, true 200% zoom, spoken screen reader output and reconnect mid-animation. Browser wrapper supports touch viewport emulation but not direct long press/right-click or OS motion overrides; Ctrl++ did not change viewport or pixel ratio. The owner approved closing Step 12 with these checks outstanding. Follow up on touch and desktop devices, including focus and selection after dismissal.
+- Next: Step 13 only - public history, outcomes and continuity.
 
 ## Entry template for subsequent sessions
 
