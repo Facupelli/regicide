@@ -42,7 +42,8 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
     [],
   );
   const measure = useCallback(
-    (key: GamePresentationAnchorKey) => measureAnchor(anchors.current.get(key)),
+    (key: GamePresentationAnchorKey, within?: GamePresentationAnchorKey) =>
+      measureAnchor(anchors.current.get(key), within && anchors.current.get(within)?.element),
     [],
   );
   const cancelPresentations = useCallback(() => {
@@ -148,10 +149,16 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
       }
     }
     if (active?.presentation.type === 'enemyDefeatSequence') {
+      const reached = active.milestones.slice(0, queue.step);
       displayedEnemy = {
         battle: active.previousBattle,
-        departed: active.milestones.slice(0, queue.step).some((m) => m.key === 'departure'),
+        departed: reached.some((m) => m.key === 'departure'),
       };
+      if (reached.some((m) => m.key === 'enemy')) {
+        for (const { card } of active.presentation.battleCards) {
+          hiddenBattleCards.add(card.id);
+        }
+      }
     }
     let attackImpact: GamePresentationContextValue['attackImpact'] = null;
     if (queue.impact) {
@@ -168,6 +175,8 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
       heartsRecoveryInFlight: milestone?.key === recoveryMilestone.departure,
       displayedHandCounts: counts?.handCounts ?? null,
       hiddenBattleCards,
+      stagedBattlefield:
+        active?.presentation.type === 'enemyDefeatSequence' ? active.previousBattle : null,
       hiddenHandCards,
       displayedEnemy,
       terminalAttackTable: active?.terminalAttackTable ?? null,

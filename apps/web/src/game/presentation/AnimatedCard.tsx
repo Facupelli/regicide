@@ -3,9 +3,8 @@ import type { CSSProperties } from 'react';
 import { artwork } from '../cards/artwork.ts';
 import { BattlefieldIndex } from '../cards/PlayingCard.tsx';
 import { placementStyle, type CardGeometry } from './card-geometry.ts';
-import { recoveryMotion, recoveryOffset, transformAt } from './motion.ts';
-
-export type Appearance = { card?: Card; played?: boolean; covered?: boolean };
+import { recoveryMotion, recoveryOffset } from './motion.ts';
+import type { CleanupLayer } from './timelines/card-sequence.ts';
 
 export function RecoveryStack({
   geometry,
@@ -87,31 +86,47 @@ export function PlacementCard({
   );
 }
 
-export function AnimatedCard({
+export function CleanupStack({
   geometry,
-  appearance,
+  layers,
+  hidden,
 }: {
   geometry: CardGeometry;
-  appearance: Appearance;
+  layers: readonly CleanupLayer[];
+  hidden: boolean;
 }) {
-  const { centerX, centerY, width, height } = geometry;
-  const { card, played, covered } = appearance;
-  const style = {
-    left: centerX - width / 2,
-    top: centerY - height / 2,
-    width,
-    height,
-    transform: transformAt(geometry, geometry),
-    '--play-width': `${width}px`,
-    '--inset': `${covered ? width / 2 : 0}px`,
-  } as CSSProperties;
   return (
-    <div className="absolute rounded-[7%/5%] opacity-0 shadow-md" style={style}>
-      {played && card && card.kind !== 'jester' ? (
-        <BattlefieldIndex card={card} />
-      ) : (
-        <img className="size-full" src={artwork(card)} alt="" />
-      )}
+    <div
+      className="absolute"
+      style={{ ...placementStyle(geometry), visibility: hidden ? 'hidden' : undefined }}
+    >
+      {layers.map(({ card, covered, from }, index) => (
+        <div
+          key={index}
+          className="absolute overflow-hidden rounded-[7%/5%] shadow-md"
+          style={
+            {
+              ...placementStyle(from),
+              '--play-width': `${from.width}px`,
+              '--inset': `${covered ? from.width / 2 : 0}px`,
+            } as CSSProperties
+          }
+        >
+          {card && card.kind !== 'jester' ? (
+            <BattlefieldIndex card={card} />
+          ) : (
+            <img className="size-full" src={artwork(card ?? undefined)} alt="" />
+          )}
+          {card && (
+            <img
+              data-landing-face=""
+              className="absolute inset-0 size-full opacity-0"
+              src={artwork()}
+              alt=""
+            />
+          )}
+        </div>
+      ))}
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import type { Card } from '@regicide/protocol';
-import type { Appearance } from '../AnimatedCard.tsx';
 import { centeredAt, type CardGeometry } from '../card-geometry.ts';
 import {
   gamePresentationAnchor as anchor,
@@ -10,14 +9,25 @@ import {
 } from '../game-presentation.types.ts';
 import {
   attackImpactMotion,
+  cleanupArrival,
+  cleanupMotion,
   dealTiming,
   duration,
   enemyDepartureMotion,
   playArrival,
   recoveryMilestone,
   recoveryMotion,
+  stackOffset,
   stagger,
 } from '../motion.ts';
+
+export type CleanupLayer = {
+  card: Card | null;
+  covered: boolean;
+  from: CardGeometry;
+  gathered: CardGeometry;
+  retained: boolean;
+};
 
 type Flight = {
   from: CardGeometry;
@@ -27,7 +37,7 @@ type Flight = {
 } & (
   | { kind: 'placement' | 'damageDiscard'; card: Card; arrivalKey: string | undefined }
   | { kind: 'enemyDeparture'; card: Card; artworkHold: number; arrivalKey: 'enemy' }
-  | { kind: 'transfer'; appearance: Appearance; visibleFrom: number; fade: number }
+  | { kind: 'cleanup'; layers: CleanupLayer[]; travelStart: number }
   | { kind: 'recovery'; visibleCards: number; lifted: CardGeometry; travelStart: number }
   | {
       kind: 'deal';
@@ -47,6 +57,75 @@ function groupSlot(target: CardGeometry | null, index: number, count: number) {
   );
 }
 
+function cleanupFlight(
+  cards: { card: Card; covered: boolean; position: CardGeometry | null }[],
+  field: CardGeometry | null,
+  target: CardGeometry | null,
+  discard: CardGeometry | null,
+  start: number,
+): Flight | null {
+  if (!cards.length || !discard) {
+    return null;
+  }
+  const visible = cards.flatMap(({ card, covered, position }) =>
+    position ? [{ card, covered, position }] : [],
+  );
+  const first = visible[0]?.position ?? centeredAt(target, field);
+  if (!first) {
+    return null;
+  }
+  const gather = cards.length > 1 && visible.length > 0;
+  const from = gather
+    ? {
+        ...(field ?? first),
+        width: Math.min(...visible.map(({ position }) => position.width)),
+        height: Math.min(...visible.map(({ position }) => position.height)),
+        rotation: 0,
+      }
+    : first;
+  const travelStart = start + (gather ? cleanupMotion.gather : 0);
+  const faces = visible.length
+    ? visible
+    : Array.from({ length: Math.min(cards.length, cleanupMotion.maxVisibleCards) }, () => ({
+        card: null,
+        covered: false,
+        position: first,
+      }));
+  const layers = faces.map(({ card, covered, position }, index): CleanupLayer => {
+    const depth = faces.length - index - 1;
+    const offset = stackOffset(Math.min(depth, cleanupMotion.maxVisibleCards - 1));
+    const gathered = {
+      centerX: from.width / 2 + offset,
+      centerY: from.height / 2 + offset,
+      width: from.width,
+      height: from.height,
+      rotation: 0,
+    };
+    return {
+      card,
+      covered,
+      from: gather
+        ? {
+            ...position,
+            centerX: position.centerX - from.centerX + from.width / 2,
+            centerY: position.centerY - from.centerY + from.height / 2,
+          }
+        : gathered,
+      gathered,
+      retained: depth < cleanupMotion.maxVisibleCards,
+    };
+  });
+  return {
+    kind: 'cleanup',
+    from,
+    to: discard,
+    start,
+    end: travelStart + cleanupMotion.travel,
+    travelStart,
+    layers,
+  };
+}
+
 export function cardSequence(
   presentation: PreparedGamePresentation,
   measure: Measure,
@@ -54,26 +133,9 @@ export function cardSequence(
   holdForImpact = false,
 ) {
   const flights: Flight[] = [];
-  const battlefield: Flight[] = [];
   const arrivals: { key: string; at: number; timing?: 'end' }[] = [];
   const discard = measure(anchor.discard);
   const tavern = measure(anchor.tavern);
-  function fly(
-    appearance: Appearance,
-    source: CardGeometry | null,
-    destination: CardGeometry | null,
-    start: number,
-    end: number,
-    visibleFrom = start,
-    fade = 0,
-    layer = flights,
-  ) {
-    const from = source ?? destination;
-    const to = destination ?? source;
-    if (from && to) {
-      layer.push({ kind: 'transfer', appearance, from, to, start, end, visibleFrom, fade });
-    }
-  }
   function place(
     card: Card,
     source: CardGeometry | null,
@@ -246,30 +308,27 @@ export function cardSequence(
       } else {
         arrivals.push({ key: 'enemy', at, timing: 'end' });
       }
-      const cleanup = stagger(at, battleCards.length, duration.flight);
-      battleCards.forEach(({ card, source, newlyPlayed, covered }, index) => {
-        const playedIndex = playedCards.findIndex((entry) => entry.card.id === card.id);
-        const position = newlyPlayed ? (landings.get(card.id) ?? null) : source;
-        if (position) {
-          fly(
-            {
-              card,
-              played: true,
-              covered: !newlyPlayed && covered,
-            },
-            position,
-            discard,
-            cleanup.departure(index),
-            cleanup.arrival(index),
-            newlyPlayed ? play.arrival(playedIndex) : 0,
-            0.1,
-            battlefield,
-          );
+      if (battleCards.length) {
+        const cleanup = cleanupFlight(
+          battleCards.map(({ card, covered }) => ({
+            card,
+            covered,
+            position: landings.has(card.id)
+              ? (landings.get(card.id) ?? null)
+              : measure(anchor.battleCard(card.id), anchor.battleField),
+          })),
+          measure(anchor.battleField),
+          target,
+          discard,
+          at,
+        );
+        if (cleanup) {
+          flights.push(cleanup);
         }
-        arrivals.push({ key: `cleanup:${index}`, at: cleanup.arrival(index) });
-      });
+        arrivals.push({ key: cleanupArrival, at: cleanup?.end ?? at, timing: 'end' });
+      }
       break;
     }
   }
-  return { flights: [...battlefield, ...flights], arrivals };
+  return { flights, arrivals };
 }

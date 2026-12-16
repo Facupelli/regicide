@@ -32,6 +32,16 @@ export const enemyDepartureMotion = {
   tavern: { travel: 0.46, artworkHold: 0.8 },
 } as const;
 
+export const cleanupMotion = {
+  gather: 0.18,
+  travel: 0.3,
+  maxVisibleCards: 3,
+  crossfadeFraction: 0.5,
+  alignmentFraction: 0.25,
+} as const;
+
+export const cleanupArrival = 'cleanup:arrive';
+
 export const shieldEmphasisMotion = { emphasis: 0.1, recovery: 0.22 } as const;
 
 export const playArrival = (index: number) => `play:${index}`;
@@ -49,8 +59,12 @@ export const recoveryMotion = {
 
 export const recoveryMilestone = { departure: 'hearts:depart', arrival: 'hearts:arrive' } as const;
 
+export function stackOffset(layer: number) {
+  return layer * recoveryMotion.stackOffset;
+}
+
 export function recoveryOffset(layer: number) {
-  const offset = layer * recoveryMotion.stackOffset;
+  const offset = stackOffset(layer);
   return `translate(${offset}px, ${offset}px)`;
 }
 

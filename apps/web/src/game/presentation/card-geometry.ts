@@ -2,7 +2,10 @@ export type Center = Readonly<{ centerX: number; centerY: number }>;
 export type CardGeometry = Center & Readonly<{ width: number; height: number; rotation: number }>;
 export type Anchor = { element: HTMLElement; rotation: number };
 
-export function measureAnchor(anchor: Anchor | undefined): CardGeometry | null {
+export function measureAnchor(
+  anchor: Anchor | undefined,
+  within?: HTMLElement,
+): CardGeometry | null {
   if (!anchor) {
     return null;
   }
@@ -17,6 +20,19 @@ export function measureAnchor(anchor: Anchor | undefined): CardGeometry | null {
     bounds.top >= window.innerHeight
   ) {
     return null;
+  }
+  if (within) {
+    const field = within.getBoundingClientRect();
+    const left = field.left + within.clientLeft;
+    const top = field.top + within.clientTop;
+    if (
+      bounds.left < Math.max(0, left) ||
+      bounds.top < Math.max(0, top) ||
+      bounds.right > Math.min(window.innerWidth, left + within.clientWidth) ||
+      bounds.bottom > Math.min(window.innerHeight, top + within.clientHeight)
+    ) {
+      return null;
+    }
   }
   const style = getComputedStyle(element);
   const matrix = style.transform === 'none' ? null : new DOMMatrixReadOnly(style.transform);

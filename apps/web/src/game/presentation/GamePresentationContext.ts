@@ -10,6 +10,7 @@ export type GamePresentationContextValue = {
     rotation?: number,
   ) => void;
   hiddenBattleCards: ReadonlySet<string>;
+  stagedBattlefield: BattleView | null;
   hiddenHandCards: ReadonlySet<string>;
   displayedEnemy: { battle: BattleView; departed: boolean } | null;
   terminalAttackTable: ActiveGameView | null;

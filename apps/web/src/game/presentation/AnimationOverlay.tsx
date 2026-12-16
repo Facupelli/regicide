@@ -1,10 +1,12 @@
 import { memo, useCallback, useLayoutEffect, useState } from 'react';
 import { useAnimate, type AnimationSequence } from 'motion/react';
-import { AnimatedCard, PlacementCard, RecoveryStack } from './AnimatedCard.tsx';
+import { CleanupStack, PlacementCard, RecoveryStack } from './AnimatedCard.tsx';
 import { placementStyle } from './card-geometry.ts';
 import type { Measure } from './game-presentation.types.ts';
 import type { PresentationEntry } from './presentation-state.ts';
 import {
+  cleanupArrival,
+  cleanupMotion,
   easing,
   recoveryMilestone,
   recoveryMotion,
@@ -51,6 +53,55 @@ export const AnimationOverlay = memo(function AnimationOverlay({
     plan.flights.forEach((flight, index) => {
       const { from, to, start, end } = flight;
       const element = scope.current.children[index] as HTMLElement;
+      if (flight.kind === 'cleanup') {
+        const { travelStart, layers } = flight;
+        sequence.push([
+          element,
+          { transform: [transformAt(from, from), transformAt(from, to)] },
+          { at: travelStart, duration: cleanupMotion.travel, ease: easing.travel },
+        ]);
+        const alignment = cleanupMotion.travel * cleanupMotion.alignmentFraction;
+        layers.forEach(({ from: origin, gathered, retained }, index) => {
+          const layer = element.children[index] as HTMLElement;
+          const gatheredTransform = transformAt(origin, gathered);
+          if (travelStart > start) {
+            sequence.push([
+              layer,
+              { transform: [transformAt(origin, origin), gatheredTransform] },
+              { at: start, duration: cleanupMotion.gather, ease: easing.settle },
+            ]);
+          }
+          if (!retained) {
+            sequence.push([
+              layer,
+              { opacity: [1, 0] },
+              { at: travelStart - 0.001, duration: 0.001, ease: 'linear' },
+            ]);
+            return;
+          }
+          if (index < layers.length - 1) {
+            const aligned = { ...gathered, centerX: from.width / 2, centerY: from.height / 2 };
+            sequence.push([
+              layer,
+              { transform: [gatheredTransform, transformAt(origin, aligned)], opacity: [1, 0] },
+              { at: end - alignment, duration: alignment, ease: easing.travel },
+            ]);
+          }
+          const face = layer.querySelector('[data-landing-face]');
+          if (face) {
+            sequence.push([
+              face,
+              { opacity: [0, 1] },
+              {
+                at: travelStart,
+                duration: cleanupMotion.travel * cleanupMotion.crossfadeFraction,
+                ease: 'linear',
+              },
+            ]);
+          }
+        });
+        return;
+      }
       if (flight.kind === 'recovery') {
         const origin = placementStyle(from);
         const lifted = placementStyle(flight.lifted);
@@ -85,7 +136,7 @@ export const AnimationOverlay = memo(function AnimationOverlay({
         }
         return;
       }
-      if (flight.kind !== 'transfer') {
+      {
         const origin = placementStyle(from);
         const destination = placementStyle(to);
         sequence.push([
@@ -134,17 +185,7 @@ export const AnimationOverlay = memo(function AnimationOverlay({
           },
           flight.kind === 'placement' ? 'start' : 'end',
         );
-        return;
       }
-      const { visibleFrom, fade } = flight;
-      const initial = transformAt(from, from);
-      sequence.push([
-        element,
-        { transform: [initial, transformAt(from, to)] },
-        { at: start, duration: end - start, ease: easing.travel },
-      ]);
-      sequence.push([element, { opacity: [0, 1] }, { at: visibleFrom, duration: 0.001 }]);
-      sequence.push([element, { opacity: [1, 0] }, { at: end, duration: fade || 0.001 }]);
     });
     for (const { at, key, timing } of plan.arrivals) {
       appendArrival(
@@ -181,6 +222,8 @@ export const AnimationOverlay = memo(function AnimationOverlay({
     };
   }, [entry, plan, measure, scope, animate, onArrival, onComplete, onCancel]);
   const reached = new Set(entry.milestones.slice(0, step).map(({ key }) => key));
+  const holdFinalAttack =
+    entry.presentation.type === 'enemyDefeatSequence' && entry.presentation.battleCards.length > 0;
   return (
     <div
       aria-hidden="true"
@@ -202,23 +245,33 @@ export const AnimationOverlay = memo(function AnimationOverlay({
               />
             );
           }
-          if (flight.kind !== 'transfer') {
+          if (flight.kind === 'cleanup') {
             return (
-              <PlacementCard
+              <CleanupStack
                 key={index}
-                card={flight.card}
-                kind={flight.kind}
                 geometry={flight.from}
-                hidden={
-                  flight.kind === 'deal'
-                    ? !reached.has(flight.departureKey) || reached.has(flight.arrivalKey)
-                    : landed.has(index) ||
-                      (flight.kind === 'enemyDeparture' && !reached.has('departure'))
-                }
+                layers={flight.layers}
+                hidden={!reached.has('enemy') || reached.has(cleanupArrival)}
               />
             );
           }
-          return <AnimatedCard key={index} appearance={flight.appearance} geometry={flight.from} />;
+          let hidden = landed.has(index);
+          if (flight.kind === 'deal') {
+            hidden = !reached.has(flight.departureKey) || reached.has(flight.arrivalKey);
+          } else if (flight.kind === 'placement' && holdFinalAttack) {
+            hidden = reached.has('enemy');
+          } else if (flight.kind === 'enemyDeparture') {
+            hidden ||= !reached.has('departure');
+          }
+          return (
+            <PlacementCard
+              key={index}
+              card={flight.card}
+              kind={flight.kind}
+              geometry={flight.from}
+              hidden={hidden}
+            />
+          );
         })}
       </div>
     </div>

@@ -4,7 +4,7 @@ import type {
   PreparedGamePresentation,
   PreparedHeartsRecovery,
 } from './game-presentation.types.ts';
-import { dealTiming, playArrival, recoveryMilestone } from './motion.ts';
+import { cleanupArrival, dealTiming, playArrival, recoveryMilestone } from './motion.ts';
 
 export type PileCounts = Readonly<{ discardCount: number; tavernCount: number }>;
 export type DisplayCounts = PileCounts & {
@@ -245,7 +245,9 @@ export function prepareEntries(
           presentation.enemy.destination === 'discard' ? 1 : 0,
           presentation.enemy.destination === 'tavern' ? 1 : 0,
         );
-        presentation.battleCards.forEach((_, index) => add(`cleanup:${index}`, 1, 0));
+        if (presentation.battleCards.length) {
+          add(cleanupArrival, presentation.battleCards.length, 0);
+        }
         break;
     }
     if (counts.discardCount < 0 || counts.tavernCount < 0) {

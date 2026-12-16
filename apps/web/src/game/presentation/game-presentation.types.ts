@@ -7,6 +7,7 @@ export type GamePresentationAnchorKey =
   | 'local-hand'
   | `battle-card:${string}`
   | 'battle-target'
+  | 'battle-field'
   | 'enemy'
   | 'discard'
   | 'tavern';
@@ -16,12 +17,16 @@ export const gamePresentationAnchor = {
   localHand: 'local-hand',
   battleCard: (id: string) => `battle-card:${id}` as const,
   battleTarget: 'battle-target',
+  battleField: 'battle-field',
   enemy: 'enemy',
   discard: 'discard',
   tavern: 'tavern',
 } as const;
 
-export type Measure = (key: GamePresentationAnchorKey) => CardGeometry | null;
+export type Measure = (
+  key: GamePresentationAnchorKey,
+  within?: GamePresentationAnchorKey,
+) => CardGeometry | null;
 type Transfer = {
   eventId: number;
   playerId: string;
@@ -49,8 +54,6 @@ export type PreparedEnemyDefeatSequence = {
   playedCards: PreparedCardsPlayed['cards'];
   battleCards: Array<{
     card: Card;
-    source: CardGeometry | null;
-    newlyPlayed: boolean;
     covered: boolean;
   }>;
   enemy: { card: RoyalCard; source: CardGeometry | null; destination: 'discard' | 'tavern' };

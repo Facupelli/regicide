@@ -132,8 +132,6 @@ export function prepare(
       playedCards: cards,
       battleCards: defeat.discardedCards.map((card) => ({
         card,
-        newlyPlayed: cards.some((entry) => entry.card.id === card.id),
-        source: measure(anchor.battleCard(card.id)),
         covered: covered.has(card.id),
       })),
       enemy: { card: defeat.enemy, source: measure(anchor.enemy), destination: defeat.destination },

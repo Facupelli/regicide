@@ -12,11 +12,13 @@ export function BattleArea({
   history,
   view,
 }: { battle: BattleView | undefined } & Pick<TableProps, 'history' | 'view'>) {
-  const { registerAnchor, hiddenBattleCards } = useGamePresentation();
+  const { registerAnchor, hiddenBattleCards, stagedBattlefield } = useGamePresentation();
   const field = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const groups =
-    battle?.plays.map((play) => (play.kind === 'attack' ? play.cards : [play.card])) ?? [];
+    (stagedBattlefield ?? battle)?.plays.map((play) =>
+      play.kind === 'attack' ? play.cards : [play.card],
+    ) ?? [];
   const gap = 10;
   // Half a card remains exposed inside each play. Extra rows scroll rather
   // than squeezing the indices below a readable size.
@@ -67,7 +69,10 @@ export function BattleArea({
         )}
       </div>
       <div
-        ref={field}
+        ref={(element) => {
+          field.current = element;
+          registerAnchor(gamePresentationAnchor.battleField, element);
+        }}
         className="flex min-h-0 flex-1 flex-wrap content-center-safe justify-evenly overflow-auto overscroll-contain px-1 py-[3px] [--covered:calc(var(--play-width)/2)] [--overlap:calc(-1*var(--covered))]"
         style={{ gap, '--play-width': `${cardWidth}px` } as React.CSSProperties}
         aria-label="Accepted plays"
