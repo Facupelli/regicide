@@ -32,4 +32,4 @@ This is the handoff for fresh Pi sessions. The owner approved the roadmap, with 
 
 ## Finish a session
 
-Review the diff and untracked files. Update [progress](progress.md) with scope, files, evidence, limitations and the next concrete action. Record lasting decisions or approved deviations in [decisions](decisions.md). If required verification is blocked, leave the step open and say exactly what is needed. Do not silently advance past the visual checkpoint. Report the result and stop. Do not start a second step in the same session.
+Review the diff and untracked files. Keep [progress](progress.md) as a current-state summary: status, verified behavior, evidence, remaining gaps and next actions. Replace superseded information instead of appending session logs; Git tracks history. Record lasting decisions or approved deviations in [decisions](decisions.md). If required verification is blocked, leave the step open and say exactly what is needed. Do not silently advance past the visual checkpoint. Report the result and stop. Do not start a second step in the same session.
