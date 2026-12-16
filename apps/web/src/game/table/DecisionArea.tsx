@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { previewAttack } from '@regicide/game-engine';
 import type { BattleView, GameView } from '@regicide/protocol';
 import { NextPlayerPrompt, YieldPrompt } from './DecisionPrompts.tsx';
@@ -5,6 +6,8 @@ import { Button } from '../../ui/Button.tsx';
 import { type PlaySelectionState, selectedDamageValue } from '../interaction/selection.ts';
 import { cardLabel } from '../cards/card-label.ts';
 import { usePreferences } from '../preferences-context.ts';
+import { useGamePresentation } from '../presentation/GamePresentationContext.ts';
+import { turnMotionTiming } from '../presentation/motion.ts';
 import { PlayerHand } from './PlayerHand.tsx';
 import type { TableProps } from './table.types.ts';
 
@@ -75,6 +78,18 @@ export function DecisionArea(
   const { view, selectedCardIds, onAction, actionPending, actionsDisabled, actionError } = props;
   const disabled = actionPending || actionsDisabled;
   const { previews } = usePreferences();
+  const { turnMotion } = useGamePresentation();
+  const handoffRevision = turnMotion?.handoffRevision ?? null;
+  const feedback = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (handoffRevision === null) {
+      return;
+    }
+    const fade = feedback.current?.animate([{ opacity: 0.55 }, { opacity: 1 }], {
+      duration: turnMotionTiming.settle,
+    });
+    return () => fade?.cancel();
+  }, [handoffRevision]);
   const count = selectedCardIds.length;
   const quantity = `${count} ${count === 1 ? 'card' : 'cards'}`;
   const secondary = 'border-transparent px-1 text-base';
@@ -251,10 +266,11 @@ export function DecisionArea(
         </p>
       )}
       <div
+        ref={feedback}
         data-verify="decision"
         aria-live="polite"
         aria-atomic="true"
-        className={`min-h-[88px] max-h-[max(88px,16dvh)] overflow-y-auto text-[15px] ${interaction.kind === 'turn' ? 'pt-1.5' : ''}`}
+        className={`h-[88px] overflow-y-auto text-[15px] ${interaction.kind === 'turn' ? 'pt-1.5' : ''}`}
       >
         <div className="mb-1 flex items-center justify-between gap-2">
           <h2 className="truncate font-display text-[clamp(20px,6.2vw,23px)] leading-7 font-bold">
@@ -271,7 +287,13 @@ export function DecisionArea(
         {detail}
       </div>
       <PlayerHand {...props} />
-      {actions}
+      <div
+        className="decision-actions"
+        data-turn-handoff={handoffRevision !== null ? '' : undefined}
+        style={{ '--turn-settle-duration': `${turnMotionTiming.settle}ms` } as CSSProperties}
+      >
+        {actions}
+      </div>
     </section>
   );
 }

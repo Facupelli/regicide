@@ -1,6 +1,6 @@
 import type { Card } from '@regicide/protocol';
 import { useContext, useEffect, useRef, type CSSProperties } from 'react';
-import { duration, easing } from '../presentation/motion.ts';
+import { duration, easing, turnMotionTiming } from '../presentation/motion.ts';
 import { InspectCard } from '../table/sheet-context.ts';
 import { assets, artwork } from './artwork.ts';
 import { cardLabel } from './card-label.ts';
@@ -39,7 +39,7 @@ const cardStates = {
   selected:
     'shadow-lg after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-3 after:ring-card-selected',
   unavailable: 'cursor-not-allowed brightness-75',
-  pending: 'cursor-wait brightness-75',
+  pending: 'cursor-wait opacity-75',
 } as const;
 
 export function PlayingCard({
@@ -92,6 +92,7 @@ export function PlayingCard({
           '--hand-card-lift': selected ? -18 : undefined,
           '--hand-rotation-factor': selected ? 0.5 : 1,
           '--hand-card-duration': `${selected ? duration.selection : duration.deselection}s`,
+          '--hand-feedback-duration': `${turnMotionTiming.settle}ms`,
           '--hand-card-easing': `cubic-bezier(${(selected ? easing.pickup : easing.settle).join(', ')})`,
           transform: 'rotate(calc(var(--hand-fan-rotation, 0deg) * var(--hand-rotation-factor)))',
         } as CSSProperties)
@@ -103,7 +104,7 @@ export function PlayingCard({
     invisible && 'invisible',
     cardStates[state],
     variant === 'hand' &&
-      'translate-y-[calc(var(--hand-card-lift)*1px)] transition-[--hand-card-lift,--hand-rotation-factor,box-shadow] duration-(--hand-card-duration) ease-(--hand-card-easing) motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
+      'translate-y-[calc(var(--hand-card-lift)*1px)] transition-[--hand-card-lift,--hand-rotation-factor,box-shadow,opacity] duration-[var(--hand-card-duration),var(--hand-card-duration),var(--hand-card-duration),var(--hand-feedback-duration)] ease-(--hand-card-easing) motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
     onToggle &&
       !disabled &&
       !unavailableReason &&

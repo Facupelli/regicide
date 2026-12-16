@@ -9,6 +9,7 @@ export type GamePresentationContextValue = {
     element: HTMLElement | null,
     rotation?: number,
   ) => void;
+  turnMotion: { handoffRevision: number | null } | null;
   hiddenBattleCards: ReadonlySet<string>;
   stagedBattlefield: BattleView | null;
   hiddenHandCards: ReadonlySet<string>;

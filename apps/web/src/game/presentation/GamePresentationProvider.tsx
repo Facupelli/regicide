@@ -30,6 +30,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
   const anchors = useRef(new Map<GamePresentationAnchorKey, Anchor>());
   const session = useRef<string | null>(null);
   const [queue, setQueue] = useState(empty);
+  const [turnMotion, setTurnMotion] = useState<GamePresentationContextValue['turnMotion']>(null);
   const [handRedistributionView, setHandRedistributionView] =
     useState<GamePresentationContextValue['handRedistributionView']>(null);
   const active = queue.entries[0];
@@ -72,6 +73,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
     (key: string | null) => {
       if (session.current !== key) {
         session.current = key;
+        setTurnMotion(null);
         cancelPresentations();
       }
     },
@@ -98,6 +100,21 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
         }
       }
       flushSync(() => {
+        setTurnMotion(
+          canAnimate &&
+            views &&
+            'previous' in views &&
+            !views.reconnecting &&
+            views.previous.status === 'active' &&
+            views.incoming.status === 'active'
+            ? {
+                handoffRevision:
+                  views.previous.currentPlayerId !== views.incoming.currentPlayerId
+                    ? revision
+                    : null,
+              }
+            : null,
+        );
         setQueue(entries?.length ? { entries, step: 0, impact: null } : empty);
         setHandRedistributionView(
           canAnimate && views && 'previous' in views && !views.reconnecting ? views.incoming : null,
@@ -188,6 +205,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
     }
     return {
       registerAnchor,
+      turnMotion: skipMotion ? null : turnMotion,
       handRedistributionView,
       displayedPiles: counts,
       damageDiscardInFlight: active?.presentation.type === 'cardsDiscardedForDamage',
@@ -211,6 +229,8 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
     active,
     queue,
     registerAnchor,
+    skipMotion,
+    turnMotion,
     handRedistributionView,
     presentUpdate,
     switchSession,

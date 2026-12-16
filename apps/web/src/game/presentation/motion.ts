@@ -23,6 +23,8 @@ export const easing = {
   exit: [0.4, 0, 0.8, 0.5],
 } as const;
 
+export const turnMotionTiming = { settle: 160, activate: 200 } as const;
+
 export const attackImpactMotion = { pickup: 0.06, reaction: 0.18, health: 0.28 } as const;
 
 export const enemyRevealMotion = {

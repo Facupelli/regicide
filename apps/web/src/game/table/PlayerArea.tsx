@@ -3,6 +3,7 @@ import { AGENT_MODEL_INFO } from '@regicide/protocol';
 import { playerLabel } from '../../game-session/player-label.ts';
 import { useGamePresentation } from '../presentation/GamePresentationContext.ts';
 import { gamePresentationAnchor } from '../presentation/game-presentation.types.ts';
+import { easing, turnMotionTiming } from '../presentation/motion.ts';
 
 const decisionLabels = {
   turn: 'Choosing a play',
@@ -24,7 +25,13 @@ export function PlayerSeat({
   elementRef?: (element: HTMLElement | null) => void;
 }) {
   const active = decision !== null;
-  const { displayedHandCounts } = useGamePresentation();
+  const { displayedHandCounts, turnMotion } = useGamePresentation();
+  const indicatorTiming = {
+    transitionDuration: turnMotion
+      ? `${active ? turnMotionTiming.activate : turnMotionTiming.settle}ms`
+      : '0ms',
+    transitionTimingFunction: `cubic-bezier(${easing.settle.join(', ')})`,
+  };
   const handSize = local ? player.handSize : (displayedHandCounts?.[player.id] ?? player.handSize);
   const label = local ? playerLabel(player) : player.name;
   const modelLabel = player.controller === 'agent' ? AGENT_MODEL_INFO[player.model].label : null;
@@ -38,7 +45,8 @@ export function PlayerSeat({
         className="flex items-center gap-2"
       >
         <span
-          className={`grid size-8 shrink-0 place-items-center rounded-full font-bold ${color} ${active ? 'ring-2 ring-card-selected ring-offset-2 ring-offset-header' : ''}`}
+          className={`grid size-8 shrink-0 place-items-center rounded-full font-bold ring-2 ring-offset-2 transition-shadow ${color} ${active ? 'ring-card-selected ring-offset-header' : 'ring-transparent ring-offset-transparent'}`}
+          style={indicatorTiming}
         >
           {Array.from(label)[0]?.toUpperCase()}
         </span>
@@ -57,7 +65,8 @@ export function PlayerSeat({
   return (
     <div
       ref={elementRef}
-      className={`flex min-w-0 flex-col items-center justify-center rounded-lg border px-2 py-1 text-xs transition-colors motion-reduce:transition-none ${active ? 'border-card-selected bg-card-selected/10' : 'border-border bg-panel/60'}`}
+      className={`flex min-w-0 flex-col items-center justify-center rounded-lg border px-2 py-1 text-xs transition-colors ${active ? 'border-card-selected bg-card-selected/10' : 'border-border bg-panel/60'}`}
+      style={indicatorTiming}
       aria-label={`${label}${local ? ', your seat' : ''}${modelLabel ? `, model ${modelLabel}` : ''}, ${handSize} cards${decision ? `, current player, ${decisionLabels[decision]}` : ''}`}
     >
       <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-2">

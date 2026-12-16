@@ -28,6 +28,18 @@
   --table-gap: clamp(4px, calc(4dvh - 19px), 12px);
 }
 
+@layer components {
+  .decision-actions .action {
+    transition-duration: var(--turn-settle-duration);
+  }
+
+  @starting-style {
+    .decision-actions[data-turn-handoff] .action:enabled:not(dialog *) {
+      opacity: 0.82;
+    }
+  }
+}
+
 @media (height < 700px) {
   .game-table {
     --pile-card-width: 24px;
