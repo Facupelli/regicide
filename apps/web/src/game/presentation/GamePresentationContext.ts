@@ -12,6 +12,7 @@ export type GamePresentationContextValue = {
   hiddenBattleCards: ReadonlySet<string>;
   displayedEnemy: BattleView | 'departed' | null;
   displayedPiles: PileCounts | null;
+  damageDiscardInFlight: boolean;
   handRedistributionView: GameView | null;
   displayedHandCounts: Readonly<Record<string, number>> | null;
   cancelPresentations: () => void;

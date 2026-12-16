@@ -7,6 +7,9 @@ export const duration = {
   flight: 0.32,
   shortFlight: 0.24,
   stagger: 0.055,
+  discardFlight: 0.28,
+  discardStagger: 0.04,
+  discardSequence: 0.52,
   impact: 0.16,
   defeat: 0.42,
   reveal: 0.38,
@@ -24,8 +27,13 @@ export function transformAt(base: CardGeometry, target: CardGeometry) {
   return `translate(${target.centerX - base.centerX}px, ${target.centerY - base.centerY}px) rotate(${target.rotation}deg) scale(${target.width / base.width}, ${target.height / base.height})`;
 }
 
-export function stagger(start: number, count: number, travel: number) {
-  const departure = (index: number) => start + index * duration.stagger;
+export function stagger(
+  start: number,
+  count: number,
+  travel: number,
+  step: number = duration.stagger,
+) {
+  const departure = (index: number) => start + index * step;
   const arrival = (index: number) => departure(index) + travel;
   return { departure, arrival, end: count ? arrival(count - 1) : start };
 }

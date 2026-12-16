@@ -26,7 +26,7 @@ export function SoloJesters({ view, actionPending, actionsDisabled, onAction }: 
 }
 
 export function ResourceArea({ view }: Pick<TableProps, 'view'>) {
-  const { registerAnchor, displayedPiles } = useGamePresentation();
+  const { registerAnchor, displayedPiles, damageDiscardInFlight } = useGamePresentation();
   const piles = [
     ['Castle', view.castle.remainingCards, null],
     [
@@ -63,7 +63,9 @@ export function ResourceArea({ view }: Pick<TableProps, 'view'>) {
                 }
               }}
             />
-            <strong className="absolute -right-3 -bottom-2 grid size-[26px] place-items-center rounded-full border border-card-border bg-panel text-sm text-foreground">
+            <strong
+              className={`absolute -right-3 -bottom-2 grid size-[26px] place-items-center rounded-full border border-card-border bg-panel text-sm text-foreground ${anchor === gamePresentationAnchor.discard && damageDiscardInFlight ? 'z-101' : ''}`}
+            >
               {count}
             </strong>
           </div>

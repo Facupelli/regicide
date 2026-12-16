@@ -40,6 +40,12 @@ export function prepare(
       source: playerId === localPlayerId ? measure(anchor.card(card.id)) : remote,
     }));
     if (event.type === 'cardsDiscardedForDamage') {
+      if (playerId === localPlayerId) {
+        const handOrder = new Map(previous.viewer.hand.map((card, index) => [card.id, index]));
+        cards.sort(
+          (a, b) => (handOrder.get(a.card.id) ?? Infinity) - (handOrder.get(b.card.id) ?? Infinity),
+        );
+      }
       prepared.push({ type: event.type, playerId, eventId, cards });
       continue;
     }

@@ -133,6 +133,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
       registerAnchor,
       handRedistributionView,
       displayedPiles: counts,
+      damageDiscardInFlight: active?.presentation.type === 'cardsDiscardedForDamage',
       displayedHandCounts: counts?.handCounts ?? null,
       hiddenBattleCards,
       displayedEnemy,

@@ -41,7 +41,7 @@ export const AnimationOverlay = memo(function AnimationOverlay({
     plan.flights.forEach((flight, index) => {
       const { from, to, start, end } = flight;
       const element = scope.current.children[index] as HTMLElement;
-      if (flight.kind === 'placement') {
+      if (flight.kind !== 'transfer') {
         const origin = placementStyle(from);
         const destination = placementStyle(to);
         sequence.push([
@@ -55,7 +55,7 @@ export const AnimationOverlay = memo(function AnimationOverlay({
           },
           { at: start, duration: end - start, ease: easing.travel },
         ]);
-        const face = element.querySelector('[data-placement-index]');
+        const face = element.querySelector('[data-landing-face]');
         if (face) {
           const crossfade = (end - start) * 0.3;
           sequence.push([
@@ -64,14 +64,19 @@ export const AnimationOverlay = memo(function AnimationOverlay({
             { at: end - crossfade, duration: crossfade, ease: 'linear' },
           ]);
         }
-        appendArrival(sequence, end, () => {
-          if (active) {
-            setLanded((current) => new Set(current).add(index));
-            if (flight.arrivalKey) {
-              onArrival(entry, flight.arrivalKey);
+        appendArrival(
+          sequence,
+          end,
+          () => {
+            if (active) {
+              setLanded((current) => new Set(current).add(index));
+              if (flight.arrivalKey) {
+                onArrival(entry, flight.arrivalKey);
+              }
             }
-          }
-        });
+          },
+          flight.kind === 'damageDiscard' ? 'end' : 'start',
+        );
         return;
       }
       const { visibleFrom, fade, appearance } = flight;
@@ -92,11 +97,16 @@ export const AnimationOverlay = memo(function AnimationOverlay({
       sequence.push([element, { opacity: [1, 0] }, { at: end, duration: fade || 0.001 }]);
     });
     for (const { at, key } of plan.arrivals) {
-      appendArrival(sequence, at, () => {
-        if (active) {
-          onArrival(entry, key);
-        }
-      });
+      appendArrival(
+        sequence,
+        at,
+        () => {
+          if (active) {
+            onArrival(entry, key);
+          }
+        },
+        entry.presentation.type === 'cardsDiscardedForDamage' ? 'end' : 'start',
+      );
     }
     if (!sequence.length) {
       onComplete(entry);
@@ -128,10 +138,11 @@ export const AnimationOverlay = memo(function AnimationOverlay({
     >
       <div ref={scope}>
         {plan?.flights.map((flight, index) =>
-          flight.kind === 'placement' ? (
+          flight.kind !== 'transfer' ? (
             <PlacementCard
               key={index}
               card={flight.card}
+              kind={flight.kind}
               geometry={flight.from}
               landed={landed.has(index)}
             />

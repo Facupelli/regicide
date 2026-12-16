@@ -16,7 +16,7 @@ type Flight = {
   start: number;
   end: number;
 } & (
-  | { kind: 'placement'; card: Card; arrivalKey: string | undefined }
+  | { kind: 'placement' | 'damageDiscard'; card: Card; arrivalKey: string | undefined }
   | { kind: 'transfer'; appearance: Appearance; visibleFrom: number; fade: number }
 );
 
@@ -58,11 +58,12 @@ export function cardSequence(presentation: PreparedGamePresentation, measure: Me
     start: number,
     end: number,
     arrivalKey?: string,
+    kind: 'placement' | 'damageDiscard' = 'placement',
   ) {
     const from = source ?? destination;
     const to = destination ?? source;
     if (from && to) {
-      flights.push({ kind: 'placement', card, from, to, start, end, arrivalKey });
+      flights.push({ kind, card, from, to, start, end, arrivalKey });
     } else if (arrivalKey) {
       arrivals.push({ key: arrivalKey, at: end });
     }
@@ -118,11 +119,22 @@ export function cardSequence(presentation: PreparedGamePresentation, measure: Me
       break;
     }
     case 'cardsDiscardedForDamage': {
-      const timing = stagger(0, presentation.cards.length, duration.flight);
-      presentation.cards.forEach(({ card, source }, index) => {
-        const at = timing.arrival(index);
-        fly({ card }, source, discard, timing.departure(index), at, 0, 0.12);
-        arrivals.push({ key: `damage:${index}`, at });
+      const { cards } = presentation;
+      const step = Math.min(
+        duration.discardStagger,
+        (duration.discardSequence - duration.discardFlight) / Math.max(1, cards.length - 1),
+      );
+      const timing = stagger(0, cards.length, duration.discardFlight, step);
+      cards.forEach(({ card, source }, index) => {
+        place(
+          card,
+          source,
+          discard,
+          timing.departure(index),
+          timing.arrival(index),
+          `damage:${index}`,
+          'damageDiscard',
+        );
       });
       break;
     }

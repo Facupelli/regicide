@@ -11,10 +11,12 @@ export function PlacementCard({
   card,
   geometry,
   landed,
+  kind,
 }: {
   card: Card;
   geometry: CardGeometry;
   landed: boolean;
+  kind: 'placement' | 'damageDiscard';
 }) {
   return (
     <div
@@ -22,10 +24,19 @@ export function PlacementCard({
       style={{ ...placementStyle(geometry), visibility: landed ? 'hidden' : undefined }}
     >
       <img className="size-full" src={artwork(card)} alt="" />
-      {card.kind !== 'jester' && (
-        <div data-placement-index="" className="absolute inset-0 opacity-0 [--play-width:100cqw]">
-          <BattlefieldIndex card={card} />
-        </div>
+      {kind === 'damageDiscard' ? (
+        <img
+          data-landing-face=""
+          className="absolute inset-0 size-full opacity-0"
+          src={artwork()}
+          alt=""
+        />
+      ) : (
+        card.kind !== 'jester' && (
+          <div data-landing-face="" className="absolute inset-0 opacity-0 [--play-width:100cqw]">
+            <BattlefieldIndex card={card} />
+          </div>
+        )
       )}
     </div>
   );
