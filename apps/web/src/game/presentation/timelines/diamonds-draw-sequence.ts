@@ -40,7 +40,7 @@ export function diamondFlights(
       : (presentation.fallbackDestinations[playerId] ?? null);
     const visibleTarget = isVisibleRect(target) ? target : null;
     const width = source?.width ?? presentation.fallbackTavern?.width ?? 40;
-    const height = source?.height ?? presentation.fallbackTavern?.height ?? width * 1.4;
+    const height = source?.height ?? presentation.fallbackTavern?.height ?? width * 1.5;
     const destination = visibleTarget
       ? {
           left: visibleTarget.left + (visibleTarget.width - width) / 2,

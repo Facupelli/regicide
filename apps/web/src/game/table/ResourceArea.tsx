@@ -25,6 +25,11 @@ function ResourcePile({
   const contents = (
     <>
       <div className="relative">
+        {!jester && count > 1 && (
+          <span aria-hidden="true" className="absolute -top-1 -left-1">
+            <PlayingCard variant="pile" />
+          </span>
+        )}
         <PlayingCard
           {...(cardElementRef ? { elementRef: cardElementRef } : {})}
           variant="pile"
@@ -32,7 +37,7 @@ function ResourcePile({
           {...(jester ? { card: { kind: 'jester' as const, id: 'solo-resource' } } : {})}
         />
         <span
-          className="absolute right-0 bottom-0 flex min-h-6 min-w-6 translate-x-1/3 translate-y-1/3 items-center justify-center rounded-full border border-card-border bg-panel px-1 text-xs leading-none text-foreground shadow-md"
+          className="absolute right-0 bottom-0 flex min-h-[26px] min-w-[26px] translate-x-1/3 translate-y-1/3 items-center justify-center rounded-full border border-card-border bg-panel px-1 text-sm leading-none font-bold text-foreground shadow-md"
           aria-hidden="true"
         >
           {count}
@@ -61,7 +66,7 @@ function ResourcePile({
     );
   }
   return (
-    <div className={classes} aria-label={`${label}: ${count} cards`}>
+    <div className={classes} role="img" aria-label={`${label}: ${count} cards`}>
       {contents}
     </div>
   );
@@ -92,7 +97,7 @@ export function ResourceArea({
       <div
         className={`col-span-3 flex items-start lg:contents ${hasOpponents ? 'row-start-5' : 'row-start-4'} ${view.soloJestersRemaining !== null ? 'justify-between' : 'justify-center'}`}
       >
-        <div className="flex items-start gap-6 [--pile-card-width:3rem] sm:[--pile-card-width:3.5rem] lg:contents lg:[--pile-card-width:3rem]">
+        <div className="flex items-start gap-6 lg:contents">
           <ResourcePile
             label="Tavern"
             cardElementRef={(element) => registerAnchor(gamePresentationAnchor.tavern, element)}

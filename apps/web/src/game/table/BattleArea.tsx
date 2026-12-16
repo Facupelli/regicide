@@ -19,7 +19,7 @@ export function BattleArea({
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none invisible absolute top-1/2 left-1/2 aspect-5/7 w-16 -translate-x-1/2 -translate-y-1/2 sm:w-18 lg:w-16"
+        className="pointer-events-none invisible absolute top-1/2 left-1/2 aspect-2/3 w-16 -translate-x-1/2 -translate-y-1/2 sm:w-18 lg:w-16"
         ref={(element) => registerAnchor(gamePresentationAnchor.battleTarget, element)}
       />
       <h2 className="text-center text-sm leading-tight">Current play</h2>
@@ -46,7 +46,7 @@ export function BattleArea({
         </div>
       ) : (
         <div className="py-2 lg:hidden" aria-hidden="true">
-          <div className="aspect-5/7 w-16 sm:w-18" />
+          <div className="aspect-2/3 w-16 sm:w-18" />
         </div>
       )}
     </section>

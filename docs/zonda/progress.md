@@ -1,6 +1,6 @@
 # Zonda progress
 
-**Next: Step 03 - Card rendering.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
+**Next: Step 03 - Finish card animation verification.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
 
 Update this pointer and the table at the end of each session. A blocked or partially verified step stays open. Never mark an unobserved behavior as verified.
 
@@ -9,7 +9,7 @@ Update this pointer and the table at the end of each session. A blocked or parti
 | 00 | Approved roadmap and fresh-session handoff | Complete |
 | 01 | Lightweight baseline | Complete |
 | 02 | Theme, shell and shared controls | Complete |
-| 03 | Card rendering | Next |
+| 03 | Card rendering | In progress |
 | 04 | Home, invitations and AI settings | Pending |
 | 05 | Lobby | Pending |
 | 06 | Table, enemy and battlefield | Pending |
@@ -46,6 +46,14 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - NOT VERIFIED: `bin/browser pages` worked, but opening `http://localhost:3001` returned `ERR_CONNECTION_REFUSED`. Both local ports were unreachable. Stopped the browser session. Reviewed Home, Controls and Desktop references; no live comparisons or captures yet.
 - Owner accepted Step 02 with the browser verification gap documented. Include fonts, focus, controls, scrolling and column layout in the Step 09 visual checkpoint.
 - Next: Step 03 - Card rendering. Review the deck mapping and existing card components.
+
+### 03 - Card rendering | In progress
+
+- Started clean on `main` at `17746d2`. Integrated 54 exports in `apps/web/public/zonda/cards/` and the packet manifest in `src/game/cards/deck.json`. Updated `PlayingCard.tsx`, `table/{BattleArea,ResourceArea}.tsx` and `presentation/timelines/diamonds-draw-sequence.ts` under `apps/web/src/game/`. Preserved card IDs and existing interaction/animation ownership. No new tests.
+- VERIFIED: `pnpm check`, `pnpm --filter web build`, `git diff --check` passed. Also built with `pnpm --filter web exec vite build --base /regicide/ --outDir /tmp/zonda-base-03`. Confirmed compiled `/regicide/zonda/` prefix, identical manifest, and byte-matched 54 files in public and both builds against the packet (excluding Zone.Identifier). Reconciled each suit's 2-10 SVGs, animal ace and jack/queen/king WebPs, Seer and Cordillera. No deployed check.
+- VERIFIED in live solo: all four suits, spades companion, hearts Jack, solo Jester, stacked backs and accessible Discard zero. Selected 10 of diamonds (pressed, raised, mint), played it, saw compact 10 and diamond, health 20 to 10, Tavern 32 to 31. Discarded 3 and 7, Discard became 2. No console errors. Stopped browser.
+- Evidence: `../zonda-evidence/step-03/` at 1x. Compared normalized `board-crop.png` and `reference-crop.png` with `390.png`, `played.png`, `discard.png` and desktop. Corrected translucent unavailable cards that showed adjoining art through them. Art proportions and indices match; current layout remains straight, played cards 64x96, no fan or sheet (06-08, 12). Full-page captures named by viewport: 320x568, 360x740, 430x932, 768x1024, 1366x768, 1440x900, 844x390. No horizontal overflow, all eight indices exposed at 320, vertical scroll on short screens. Browser CLI did not offer reduced-motion emulation; checked settled frames. 200% zoom not checked.
+- INCONCLUSIVE: play, draw and discard settled before the browser probe/capture. No in-flight art observed. Next: inspect an actual moving card during a supported live play/draw or discard, check zoom and record evidence before closing 03. Do not start 04 yet.
 
 ## Entry template for subsequent sessions
 
