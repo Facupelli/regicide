@@ -45,7 +45,7 @@ Verify the smallest real user flow that proves the requested behavior.
 
 Do not play through unrelated game phases only to reach the state under test.
 
-When a deep gameplay state is required, prefer a deterministic legal setup through the HTTP interface when that setup is not itself under test. Then exercise the behavior being verified through the real UI.
+When setup is not itself under test, prefer `pnpm game scenarios` and `pnpm game scenario <name>` (see `docs/zonda/scenarios.md`). Open the private, single-use seat links in separate fresh tabs with `bin/browser newpage`. If the wrapper reports no selected page, check `bin/browser pages` and use `bin/browser selectpage <new-id>` instead of reusing the link. Rerun the scenario for a fresh game. Never include links in reports. The loader prepares a snapshot only; exercise the behavior through the real UI. For other positions use supported HTTP flows. If the dev entry point is unavailable, ask the developer to restart `pnpm dev`.
 
 A full-game playthrough is required only when the behavior being verified depends on the complete game progression or the user explicitly requests one.
 

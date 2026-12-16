@@ -2,6 +2,7 @@ import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import type { Action } from '@regicide/game-engine';
 import { attempt, current, DivergenceError, exportReproduction, replay, start } from './driver.ts';
 import { diff } from './diff.ts';
+import { scenarios } from './scenarios.ts';
 import { compact, hint, show, showJson, summary, traceRow } from './output.ts';
 import {
   loadReproduction,
@@ -13,6 +14,16 @@ import {
 } from './storage.ts';
 
 const help: Record<string, { usage: string; description: string; examples: string[] }> = {
+  scenarios: {
+    usage: 'scenarios',
+    description: 'List playable local browser positions.',
+    examples: ['pnpm game scenarios'],
+  },
+  scenario: {
+    usage: 'scenario <name>',
+    description: 'Open a fresh dev game and print private, single-use seat links.',
+    examples: ['pnpm game scenario queen-clubs', 'pnpm game scenario coop-victory'],
+  },
   new: {
     usage: 'new --players <id,id,...> --seed <uint32>',
     description: 'Start a deterministic game. Both flags required; replaces the current session.',
@@ -260,7 +271,7 @@ function actionFor(
   }
 }
 
-function main(args: string[]): void {
+async function main(args: string[]): Promise<void> {
   const [first, ...tail] = args;
   if (first === '--help') {
     positional(tail, 0, 'help');
@@ -281,6 +292,28 @@ function main(args: string[]): void {
     return;
   }
   switch (command) {
+    case 'scenarios':
+      positional(positionals, 0, command);
+      show({ scenarios: [...scenarios.keys()] });
+      return;
+    case 'scenario': {
+      positional(positionals, 1, command);
+      const name = positionals[0]!;
+      if (!scenarios.has(name)) return usage('Unknown scenario. Run pnpm game scenarios.', command);
+      const response = await fetch(`http://localhost:3000/games/dev/scenarios/${name}`, {
+        method: 'POST',
+        headers: { 'X-Regicide-CLI': 'scenario' },
+        redirect: 'error',
+      }).catch(() => {
+        throw new Error('Local server unavailable. Start pnpm dev.');
+      });
+      if (!response.ok)
+        throw new Error(
+          `Scenario setup failed (${response.status}). Check that pnpm dev is running the current dev entry point.`,
+        );
+      show({ scenario: name, seats: await response.json() });
+      return;
+    }
     case 'new': {
       positional(positionals, 0, command);
       const playerIds = list(values.players, '--players', command);
@@ -442,7 +475,7 @@ function main(args: string[]): void {
 }
 
 try {
-  main(process.argv.slice(2));
+  await main(process.argv.slice(2));
 } catch (error) {
   if (error instanceof CliFailure) {
     show({

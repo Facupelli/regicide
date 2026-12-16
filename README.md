@@ -139,6 +139,8 @@ Solo games and human multiplayer work without an AI provider key. AI teammates r
 
 ### Verification
 
+With `pnpm dev` running, use `pnpm game scenarios` to list [playable starting positions](docs/zonda/scenarios.md). `pnpm game scenario queen-clubs` creates a fresh local game and prints a private link for each seat. Open each link in a separate tab and play normally.
+
 Run the repository checks and game-engine tests:
 
 ```bash

@@ -23,7 +23,7 @@ This is the handoff for fresh Pi sessions. The owner approved the roadmap, with 
 
 ## Verification policy
 
-**Do not add tests.** No new test files, cases, fixtures, test harnesses, screenshot suites, test dependencies or production-only shortcuts for verification. Running existing checks and tests is allowed. Use the real UI and existing supported HTTP/CLI flows for manual checks. Report unreachable states rather than injecting state or changing the rules.
+**Do not add tests.** No new test files, cases, test harnesses, screenshot suites, test dependencies or production shortcuts. The owner approved [dev-only playable scenarios](scenarios.md) for manual setup. Use `pnpm game scenario <name>` for Steps 11-13, then play through the real UI. Running existing checks and tests is allowed. Report unreachable states rather than injecting state or changing the rules.
 
 - Use pnpm from the repo root. After web changes run `pnpm check` (format, lint, typecheck). Run the other existing commands specified by the step. Record baseline failures separately.
 - For user-visible changes follow [the verify skill](../../.agents/skills/verify/SKILL.md) and read the Chrome skill for browser work. The developer owns the web (`localhost:3001`) and server (`localhost:3000`) processes. Do not start, restart or stop them unless explicitly asked. Use `bin/browser pages` first and `bin/browser` for browser operations. Stop browser sessions you created with `bin/browser stop`.

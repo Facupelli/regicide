@@ -50,6 +50,10 @@ The owner approved closing Step 12 without the remaining manual checks listed in
 - Keep public history in the web session reducer, not the animation queue or persistent storage. The server sends per-action events with increasing IDs but reconnect supplies a snapshot, not a replay. Show partial history and unattributed snapshot plays rather than guessing. Winning snapshots alone lack the final battle.
 - `apps/server/src/games/routes.ts` has no independent return-to-lobby or rematch route. Keep co-op Back to home local. A future party-preserving return needs an approved contract that keeps the previous result readable independently of the next match. Solo reuses the existing create/start flow with the same nickname.
 
+## Manual scenario setup - owner-approved exception
+
+The owner approved reusable local starting positions and development-only server integration for Steps 11-13. This supersedes the Step 00 fixture restriction only for [manual scenario setup](scenarios.md). No new tests, scripted playthroughs, fabricated history or production shortcuts. The game engine and production protocol remain unchanged.
+
 ## Recording later decisions
 
 Append the step number, context, decision, rationale, affected files or contracts, and any owner approval or follow-up. Do not silently rewrite an approved constraint. Keep routine evidence in [progress](progress.md).

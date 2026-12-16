@@ -149,6 +149,14 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - `../zonda-evidence/step-13/`: `history-compare.png` caught stretched cards. Fixed alignment and made discarded identities expandable. `history-fixed-compare.png` and `results-compare.png` compare cropped 1x Reference and Results with 390x844 and centered 1440x900. Three live plays raise sheet vs two in reference; solo defeat has same scene and aligned primary restart, shorter explanation. `coop-full.png`, `coop.png` show co-op fallback without lobby button. 320x568 results scrolled vertically without horizontal overflow; History close reachable.
 - NOT VERIFIED: victory in either mode, awarded rank and winning final battle, duplicate/late delivery and live revision gaps. Guards reviewed in source only. The real local flows used did not produce these states. No injected events or fixtures. Next: use supported live flows to verify these cases and compare victory, or request owner exception for outstanding coverage. Do not advance to 14 yet.
 
+### Manual scenario setup | Complete
+
+- Started clean at `b26a7cd`. Added [playable scenarios](scenarios.md) to `tools/game-cli/src/`, isolated dev session creation and one-time seat links in `apps/server/dev/`, updated server scripts/type checking and the verification skill. No new tests, production endpoints, web app or game rule changes.
+- VERIFIED: all 30 named positions construct and project through `toGameView` for each seat. `pnpm check`, `pnpm --filter server build`, `git diff --check` passed. `pnpm verify:http` passed 50 requests on the already running server.
+- VERIFIED after owner restart: `pnpm verify:http` (50 requests). CLI links opened playable Zonda tabs. Queen of Clubs 23/30, shield 7, six discards: 6 of Hearts previewed 17 health, 8 incoming, six recovered. Played it; two fours covered 8/8 and enabled Discard 2 cards. `stale-decision`: with Yield open in one Alba tab, playing 10 of Hearts in the other replaced the prompt with co-op defeat. This exercised a terminal update, not a nonterminal prompt change.
+- VERIFIED: `solo-victory` 10 of Clubs produced Gold and 12/12; History retained the King, 20 → 0 and recruitment. `coop-victory` showed Victory in both tabs, ALBA + BRUNO and 12/12. Bruno exited to home while Alba retained Victory. No console errors in checked flows. Browser stopped. `bin/browser newpage` also reported no selected page on plain home despite creating tabs. Documented recovery via pages and selectpage.
+- NOT VERIFIED: remaining positions in the browser, duplicate/late delivery, revision gaps and victory visual comparison. Step 13 remains open. Resume with the visual comparison and outstanding transport coverage; no simulated events.
+
 ## Entry template for subsequent sessions
 
 ```text
