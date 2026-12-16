@@ -3,9 +3,43 @@ import type { CSSProperties } from 'react';
 import { artwork } from '../cards/artwork.ts';
 import { BattlefieldIndex } from '../cards/PlayingCard.tsx';
 import { placementStyle, type CardGeometry } from './card-geometry.ts';
-import { transformAt } from './motion.ts';
+import { recoveryMotion, recoveryOffset, transformAt } from './motion.ts';
 
-export type Appearance = { card?: Card; played?: boolean; covered?: boolean; recovery?: number };
+export type Appearance = { card?: Card; played?: boolean; covered?: boolean };
+
+export function RecoveryStack({
+  geometry,
+  visibleCards,
+  hidden,
+}: {
+  geometry: CardGeometry;
+  visibleCards: number;
+  hidden: boolean;
+}) {
+  return (
+    <div
+      className="absolute rounded-[7%/5%]"
+      style={{
+        ...placementStyle(geometry),
+        boxShadow: recoveryMotion.restShadow,
+        visibility: hidden ? 'hidden' : undefined,
+      }}
+    >
+      {Array.from({ length: visibleCards }, (_, index) => {
+        const layer = visibleCards - index - 1;
+        return (
+          <img
+            key={layer}
+            src={artwork()}
+            alt=""
+            className="absolute inset-0 size-full"
+            style={{ transform: recoveryOffset(layer) }}
+          />
+        );
+      })}
+    </div>
+  );
+}
 
 export function PlacementCard({
   card,
@@ -61,7 +95,7 @@ export function AnimatedCard({
   appearance: Appearance;
 }) {
   const { centerX, centerY, width, height } = geometry;
-  const { card, played, covered, recovery } = appearance;
+  const { card, played, covered } = appearance;
   const style = {
     left: centerX - width / 2,
     top: centerY - height / 2,
@@ -77,22 +111,6 @@ export function AnimatedCard({
         <BattlefieldIndex card={card} />
       ) : (
         <img className="size-full" src={artwork(card)} alt="" />
-      )}
-      {recovery !== undefined && (
-        <>
-          {[1, 2].map((index) => (
-            <img
-              key={index}
-              src={artwork()}
-              alt=""
-              className="absolute size-full"
-              style={{ left: index * 3, top: -index * 3 }}
-            />
-          ))}
-          <span className="absolute -top-9 left-1/2 -translate-x-1/2 rounded-full border border-card-border bg-panel px-2 py-0.5 text-sm font-bold whitespace-nowrap text-foreground shadow-md">
-            +{recovery}
-          </span>
-        </>
       )}
     </div>
   );

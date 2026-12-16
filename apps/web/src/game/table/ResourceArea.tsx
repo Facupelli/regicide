@@ -26,8 +26,13 @@ export function SoloJesters({ view, actionPending, actionsDisabled, onAction }: 
 }
 
 export function ResourceArea({ view }: Pick<TableProps, 'view'>) {
-  const { registerAnchor, displayedPiles, damageDiscardInFlight, diamondDealInFlight } =
-    useGamePresentation();
+  const {
+    registerAnchor,
+    displayedPiles,
+    damageDiscardInFlight,
+    diamondDealInFlight,
+    heartsRecoveryInFlight,
+  } = useGamePresentation();
   const piles = [
     ['Castle', view.castle.remainingCards, null],
     [
@@ -43,36 +48,47 @@ export function ResourceArea({ view }: Pick<TableProps, 'view'>) {
   ] as const;
   return (
     <section aria-label="Game resources" className="flex justify-between px-[11%] py-(--table-gap)">
-      {piles.map(([label, count, anchor]) => (
-        <div
-          key={label}
-          role="img"
-          aria-label={`${label}: ${count} cards`}
-          className="flex w-12 flex-col items-center gap-2 text-[13px] text-muted-foreground"
-        >
-          <div className="relative">
-            {count > 1 && (
-              <span aria-hidden="true" className="absolute top-1 left-1">
-                <PlayingCard variant="pile" />
-              </span>
-            )}
-            <PlayingCard
-              variant="pile"
-              elementRef={(element) => {
-                if (anchor) {
-                  registerAnchor(anchor, element);
-                }
-              }}
-            />
-            <strong
-              className={`absolute -right-3 -bottom-2 grid size-[26px] place-items-center rounded-full border border-card-border bg-panel text-sm text-foreground ${(anchor === gamePresentationAnchor.discard && damageDiscardInFlight) || (anchor === gamePresentationAnchor.tavern && diamondDealInFlight) ? 'z-101' : ''}`}
+      {piles.map(([label, count, anchor]) => {
+        const isDiscard = anchor === gamePresentationAnchor.discard;
+        const isTavern = anchor === gamePresentationAnchor.tavern;
+        const emptyDiscard = isDiscard && count === 0;
+        const raiseCounter =
+          (isDiscard && (damageDiscardInFlight || heartsRecoveryInFlight)) ||
+          (isTavern && (diamondDealInFlight || heartsRecoveryInFlight));
+        return (
+          <div
+            key={label}
+            role="img"
+            aria-label={`${label}: ${count} cards`}
+            className="flex w-12 flex-col items-center gap-2 text-[13px] text-muted-foreground"
+          >
+            <div
+              className={`relative ${emptyDiscard ? 'rounded-[7%/5%] outline outline-dashed outline-card-border' : ''}`}
             >
-              {count}
-            </strong>
+              {count > 1 && (
+                <span aria-hidden="true" className="absolute top-1 left-1">
+                  <PlayingCard variant="pile" />
+                </span>
+              )}
+              <PlayingCard
+                variant="pile"
+                invisible={emptyDiscard}
+                elementRef={(element) => {
+                  if (anchor) {
+                    registerAnchor(anchor, element);
+                  }
+                }}
+              />
+              <strong
+                className={`absolute -right-3 -bottom-2 grid size-[26px] place-items-center rounded-full border border-card-border bg-panel text-sm text-foreground ${raiseCounter ? 'z-101' : ''}`}
+              >
+                {count}
+              </strong>
+            </div>
+            {label}
           </div>
-          {label}
-        </div>
-      ))}
+        );
+      })}
     </section>
   );
 }

@@ -25,6 +25,24 @@ export const easing = {
   exit: [0.4, 0, 0.8, 0.5],
 } as const;
 
+export const recoveryMotion = {
+  pickup: 0.08,
+  travel: 0.34,
+  lift: 5,
+  stackOffset: 2,
+  maxVisibleCards: 3,
+  alignmentFraction: 0.25,
+  restShadow: '0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%)',
+  liftedShadow: '0 6px 8px -1px rgb(0 0 0 / 15%), 0 3px 5px -2px rgb(0 0 0 / 12%)',
+} as const;
+
+export const recoveryMilestone = { departure: 'hearts:depart', arrival: 'hearts:arrive' } as const;
+
+export function recoveryOffset(layer: number) {
+  const offset = layer * recoveryMotion.stackOffset;
+  return `translate(${offset}px, ${offset}px)`;
+}
+
 export function transformAt(base: CardGeometry, target: CardGeometry) {
   return `translate(${target.centerX - base.centerX}px, ${target.centerY - base.centerY}px) rotate(${target.rotation}deg) scale(${target.width / base.width}, ${target.height / base.height})`;
 }

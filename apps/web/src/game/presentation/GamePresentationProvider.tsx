@@ -8,6 +8,7 @@ import {
 } from './GamePresentationContext.ts';
 import { measureAnchor, type Anchor } from './card-geometry.ts';
 import type { GamePresentationAnchorKey } from './game-presentation.types.ts';
+import { recoveryMilestone } from './motion.ts';
 import { prepare } from './prepare.ts';
 import { prepareEntries, type PresentationEntry } from './presentation-state.ts';
 
@@ -143,6 +144,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
       displayedPiles: counts,
       damageDiscardInFlight: active?.presentation.type === 'cardsDiscardedForDamage',
       diamondDealInFlight: milestone?.key.startsWith('deal:') ?? false,
+      heartsRecoveryInFlight: milestone?.key === recoveryMilestone.departure,
       displayedHandCounts: counts?.handCounts ?? null,
       hiddenBattleCards,
       hiddenHandCards,

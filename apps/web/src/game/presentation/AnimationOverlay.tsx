@@ -1,10 +1,16 @@
 import { memo, useCallback, useLayoutEffect, useState } from 'react';
 import { useAnimate, type AnimationSequence } from 'motion/react';
-import { AnimatedCard, PlacementCard } from './AnimatedCard.tsx';
+import { AnimatedCard, PlacementCard, RecoveryStack } from './AnimatedCard.tsx';
 import { placementStyle } from './card-geometry.ts';
 import type { Measure } from './game-presentation.types.ts';
 import type { PresentationEntry } from './presentation-state.ts';
-import { easing, transformAt } from './motion.ts';
+import {
+  easing,
+  recoveryMilestone,
+  recoveryMotion,
+  recoveryOffset,
+  transformAt,
+} from './motion.ts';
 import { appendArrival } from './timelines/animation-milestone.ts';
 import { cardSequence } from './timelines/card-sequence.ts';
 
@@ -43,6 +49,40 @@ export const AnimationOverlay = memo(function AnimationOverlay({
     plan.flights.forEach((flight, index) => {
       const { from, to, start, end } = flight;
       const element = scope.current.children[index] as HTMLElement;
+      if (flight.kind === 'recovery') {
+        const origin = placementStyle(from);
+        const lifted = placementStyle(flight.lifted);
+        const destination = placementStyle(to);
+        sequence.push(
+          [
+            element,
+            {
+              top: [origin.top, lifted.top],
+              boxShadow: [recoveryMotion.restShadow, recoveryMotion.liftedShadow],
+            },
+            { at: start, duration: recoveryMotion.pickup, ease: easing.pickup },
+          ],
+          [
+            element,
+            {
+              left: [origin.left, destination.left],
+              top: [lifted.top, destination.top],
+              transform: [origin.transform, destination.transform],
+              boxShadow: [recoveryMotion.liftedShadow, recoveryMotion.restShadow],
+            },
+            { at: flight.travelStart, duration: recoveryMotion.travel, ease: easing.travel },
+          ],
+        );
+        const alignment = recoveryMotion.travel * recoveryMotion.alignmentFraction;
+        for (let index = 0; index < flight.visibleCards - 1; index++) {
+          sequence.push([
+            element.children[index] as HTMLElement,
+            { transform: [recoveryOffset(flight.visibleCards - index - 1), recoveryOffset(0)] },
+            { at: end - alignment, duration: alignment, ease: easing.travel },
+          ]);
+        }
+        return;
+      }
       if (flight.kind !== 'transfer') {
         const origin = placementStyle(from);
         const destination = placementStyle(to);
@@ -92,15 +132,8 @@ export const AnimationOverlay = memo(function AnimationOverlay({
         );
         return;
       }
-      const { visibleFrom, fade, appearance } = flight;
+      const { visibleFrom, fade } = flight;
       const initial = transformAt(from, from);
-      if (appearance.recovery !== undefined) {
-        sequence.push([
-          element,
-          { transform: [initial, 'translate(4px, 0px) rotate(5deg) scale(1, 1)', initial] },
-          { at: visibleFrom, duration: start - visibleFrom },
-        ]);
-      }
       sequence.push([
         element,
         { transform: [initial, transformAt(from, to)] },
@@ -151,23 +184,37 @@ export const AnimationOverlay = memo(function AnimationOverlay({
       className="pointer-events-none fixed inset-0 z-100 overflow-visible"
     >
       <div ref={scope}>
-        {plan?.flights.map((flight, index) =>
-          flight.kind !== 'transfer' ? (
-            <PlacementCard
-              key={index}
-              card={flight.card}
-              kind={flight.kind}
-              geometry={flight.from}
-              hidden={
-                flight.kind === 'deal'
-                  ? !reached.has(flight.departureKey) || reached.has(flight.arrivalKey)
-                  : landed.has(index)
-              }
-            />
-          ) : (
-            <AnimatedCard key={index} appearance={flight.appearance} geometry={flight.from} />
-          ),
-        )}
+        {plan?.flights.map((flight, index) => {
+          if (flight.kind === 'recovery') {
+            return (
+              <RecoveryStack
+                key={index}
+                geometry={flight.from}
+                visibleCards={flight.visibleCards}
+                hidden={
+                  !reached.has(recoveryMilestone.departure) ||
+                  reached.has(recoveryMilestone.arrival)
+                }
+              />
+            );
+          }
+          if (flight.kind !== 'transfer') {
+            return (
+              <PlacementCard
+                key={index}
+                card={flight.card}
+                kind={flight.kind}
+                geometry={flight.from}
+                hidden={
+                  flight.kind === 'deal'
+                    ? !reached.has(flight.departureKey) || reached.has(flight.arrivalKey)
+                    : landed.has(index)
+                }
+              />
+            );
+          }
+          return <AnimatedCard key={index} appearance={flight.appearance} geometry={flight.from} />;
+        })}
       </div>
     </div>
   );

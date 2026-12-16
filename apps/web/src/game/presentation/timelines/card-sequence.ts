@@ -8,7 +8,7 @@ import {
   type PreparedDiamondCardsDrawn,
   type PreparedHeartsRecovery,
 } from '../game-presentation.types.ts';
-import { dealTiming, duration, stagger } from '../motion.ts';
+import { dealTiming, duration, recoveryMilestone, recoveryMotion, stagger } from '../motion.ts';
 
 type Flight = {
   from: CardGeometry;
@@ -18,6 +18,7 @@ type Flight = {
 } & (
   | { kind: 'placement' | 'damageDiscard'; card: Card; arrivalKey: string | undefined }
   | { kind: 'transfer'; appearance: Appearance; visibleFrom: number; fade: number }
+  | { kind: 'recovery'; visibleCards: number; lifted: CardGeometry; travelStart: number }
   | {
       kind: 'deal';
       card: Card | null;
@@ -76,10 +77,28 @@ export function cardSequence(presentation: PreparedGamePresentation, measure: Me
     }
   }
   function hearts(effect: PreparedHeartsRecovery, start: number) {
-    const at = start + 0.31 + 0.5;
-    fly({ recovery: effect.recoveredCount }, discard, tavern, start + 0.31, at, start, 0.2);
-    arrivals.push({ key: 'hearts', at });
-    return at + 0.2;
+    if (!effect.recoveredCount) {
+      return start;
+    }
+    const travelStart = start + recoveryMotion.pickup;
+    const end = travelStart + recoveryMotion.travel;
+    if (discard && tavern) {
+      flights.push({
+        kind: 'recovery',
+        visibleCards: Math.min(effect.recoveredCount, recoveryMotion.maxVisibleCards),
+        from: discard,
+        lifted: { ...discard, centerY: discard.centerY - recoveryMotion.lift },
+        to: tavern,
+        start,
+        travelStart,
+        end,
+      });
+    }
+    arrivals.push(
+      { key: recoveryMilestone.departure, at: start },
+      { key: recoveryMilestone.arrival, at: end, timing: 'end' },
+    );
+    return end;
   }
   function deal(effect: PreparedDiamondCardsDrawn, start: number) {
     const timing = dealTiming(effect.recipients.length);

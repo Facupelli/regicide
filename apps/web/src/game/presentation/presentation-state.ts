@@ -2,8 +2,9 @@ import type { BattleView, GameEvent, GameView } from '@regicide/protocol';
 import type {
   PreparedDiamondCardsDrawn,
   PreparedGamePresentation,
+  PreparedHeartsRecovery,
 } from './game-presentation.types.ts';
-import { dealTiming } from './motion.ts';
+import { dealTiming, recoveryMilestone } from './motion.ts';
 
 export type PileCounts = Readonly<{ discardCount: number; tavernCount: number }>;
 export type DisplayCounts = PileCounts & {
@@ -134,6 +135,13 @@ export function prepareEntries(
       change(discardDelta, tavernDelta, playerId, handDelta);
       milestones.push({ key, counts, ...(revealHandCards && { revealHandCards }) });
     };
+    const addRecovery = ({ eventId, recoveredCount }: PreparedHeartsRecovery) => {
+      consumed.add(eventId);
+      if (recoveredCount) {
+        add(recoveryMilestone.departure, -recoveredCount, 0);
+        add(recoveryMilestone.arrival, 0, recoveredCount);
+      }
+    };
     const addDeal = (deal: PreparedDiamondCardsDrawn) => {
       consumed.add(deal.eventId);
       const lastLocal = deal.recipients.findLastIndex(({ id }) => id === deal.localPlayerId);
@@ -154,8 +162,10 @@ export function prepareEntries(
         presentation.cards.forEach((_, index) => add(`play:${index}`, 0, 0));
         break;
       case 'heartsRecovery':
-        consumed.add(presentation.eventId);
-        add('hearts', -presentation.recoveredCount, presentation.recoveredCount);
+        addRecovery(presentation);
+        if (!presentation.recoveredCount) {
+          continue;
+        }
         break;
       case 'diamondCardsDrawn':
         addDeal(presentation);
@@ -170,12 +180,7 @@ export function prepareEntries(
         consumed.add(presentation.eventId);
         consumed.add(presentation.defeatEventId);
         if (presentation.heartsRecovery) {
-          consumed.add(presentation.heartsRecovery.eventId);
-          add(
-            'hearts',
-            -presentation.heartsRecovery.recoveredCount,
-            presentation.heartsRecovery.recoveredCount,
-          );
+          addRecovery(presentation.heartsRecovery);
         }
         if (presentation.diamondCardsDrawn) {
           addDeal(presentation.diamondCardsDrawn);

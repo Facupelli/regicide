@@ -15,6 +15,7 @@ export type GamePresentationContextValue = {
   displayedPiles: PileCounts | null;
   damageDiscardInFlight: boolean;
   diamondDealInFlight: boolean;
+  heartsRecoveryInFlight: boolean;
   handRedistributionView: GameView | null;
   displayedHandCounts: Readonly<Record<string, number>> | null;
   cancelPresentations: () => void;
