@@ -1,0 +1,30 @@
+# Zonda decisions and constraints
+
+Read [the plan](implementation-plan.md) for execution order. Record durable decisions here, not transient check output. Distinguish verified behavior from source inspection.
+
+## Approved scope - Step 00
+
+- Redesign the existing product in place. Zonda is the display identity; Regicide remains the subtitle. Keep internal identifiers, routes, supported modes, game mechanics, multiplayer behavior and session recovery.
+- Implement UI before UX, with a visual gate between them. Work one step per fresh session. Step 01 is a short source and check baseline, not a tooling project.
+- **Owner constraint: no new tests.** Run the existing checks and tests and manually verify affected flows. Do not create fixtures, test cases, screenshot automation or a new harness. Report unavailable coverage honestly.
+- Keep React, Vite, Tailwind and pnpm. Reuse `App.tsx` for composition, `game-session` for identity, transport and revision coordination, `game/presentation` for animation lifecycle, and screens for local interaction state. Keep game-specific code out of shared `ui`.
+- The server remains authoritative. Do not duplicate engine rules in the client. Use player-specific views and existing intentions. No data from hidden cards in markup, accessibility labels, URLs, analytics or logs.
+- Ship only approved runtime exports and font licenses. Exclude gallery, presentation boards, editable sources, original sheets, rejected variants and `*:Zone.Identifier` files. No hardcoded reference states. No deployment or paid AI use.
+
+## Source observations at `aeb8540`
+
+These are planning findings, not runtime verification. Recheck them in the owning step.
+
+| Area | Observation and implementation consequence | Step |
+| --- | --- | --- |
+| Entry | `App.tsx` reads `?join=`, handles restore and conflicting saved sessions, and opens profile settings. Preserve invite and identity across validation and retry. `EntryScreen.tsx` has no How to play action yet. | 04, 12 |
+| Lobby | `LobbyScreen.tsx` already checks host identity, uses clipboard and conditional native sharing, and warns about AI charges. Preserve real permission checks; do not assume host migration. | 05 |
+| Selection | `PlayingScreen.tsx` keys local selection to `viewVersion`. A new view currently discards selections. Preserve compatible private planning across revisions without relaxing submission permissions. | 10 |
+| Previews | `game/interaction/selection.ts` uses engine `validateCardPlay` and `damageDiscardValue`. `battleStats` is exported, but no complete attack preview helper was found. Prefer shared pure calculations using public inputs, not simulated hidden state. | 11 |
+| History | `game-updated` carries a revision, view and events. Reconnect is snapshot-based. `battle.plays` lists cards without actor attribution. A winning view lacks `battle`. Preserve observed public facts independently of animation playback and label gaps. | 13 |
+| Restart | `App.tsx` currently passes `session.returnHome` for both new game and return home. No same-room rematch contract was found. Verify actual lifecycle before exposing any return-to-lobby action. | 13 |
+| Sound | No sound files were found in the repo or supplied runtime packet. Recheck for an existing working sound implementation. If absent, omit the inert toggle and report the design difference. | 12 |
+
+## Recording later decisions
+
+Append the step number, context, decision, rationale, affected files or contracts, and any owner approval or follow-up. Do not silently rewrite an approved constraint. Keep routine evidence in [progress](progress.md).
