@@ -86,6 +86,29 @@ export function PlacementCard({
   );
 }
 
+export function EnemyRevealCard({
+  card,
+  geometry,
+  hidden,
+}: {
+  card: Card;
+  geometry: CardGeometry;
+  hidden: boolean;
+}) {
+  const side = 'absolute inset-0 size-full rounded-[7%/5%] shadow-md backface-hidden';
+  return (
+    <div
+      className="absolute [perspective:900px]"
+      style={{ ...placementStyle(geometry), visibility: hidden ? 'hidden' : undefined }}
+    >
+      <div className="size-full transform-3d [transform:rotateY(180deg)]">
+        <img className={`${side} [transform:rotateY(180deg)]`} src={artwork()} alt="" />
+        <img className={side} src={artwork(card)} alt="" />
+      </div>
+    </div>
+  );
+}
+
 export function CleanupStack({
   geometry,
   layers,

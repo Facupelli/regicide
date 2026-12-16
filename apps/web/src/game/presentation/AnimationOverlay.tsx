@@ -1,6 +1,6 @@
 import { memo, useCallback, useLayoutEffect, useState } from 'react';
 import { useAnimate, type AnimationSequence } from 'motion/react';
-import { CleanupStack, PlacementCard, RecoveryStack } from './AnimatedCard.tsx';
+import { CleanupStack, EnemyRevealCard, PlacementCard, RecoveryStack } from './AnimatedCard.tsx';
 import { placementStyle } from './card-geometry.ts';
 import type { Measure } from './game-presentation.types.ts';
 import type { PresentationEntry } from './presentation-state.ts';
@@ -8,6 +8,7 @@ import {
   cleanupArrival,
   cleanupMotion,
   easing,
+  enemyRevealMotion,
   recoveryMilestone,
   recoveryMotion,
   recoveryOffset,
@@ -150,6 +151,20 @@ export const AnimationOverlay = memo(function AnimationOverlay({
           },
           { at: start, duration: end - start, ease: easing.travel },
         ]);
+        if (flight.kind === 'enemyReveal') {
+          const [x1, y1, x2, y2] = easing.settle;
+          const { flipStart, flipHalf } = enemyRevealMotion;
+          sequence.push([
+            element.firstElementChild as HTMLElement,
+            { transform: ['rotateY(180deg)', 'rotateY(90deg)', 'rotateY(0deg)'] },
+            {
+              at: flipStart,
+              duration: 2 * flipHalf,
+              ease: [[1 - x2, 1 - y2, 1 - x1, 1 - y1], easing.settle],
+            },
+          ]);
+          return;
+        }
         const face = element.querySelector('[data-landing-face]');
         if (face) {
           const defaultHold = flight.kind === 'deal' ? 0.75 : 0.7;
@@ -252,6 +267,16 @@ export const AnimationOverlay = memo(function AnimationOverlay({
                 geometry={flight.from}
                 layers={flight.layers}
                 hidden={!reached.has('enemy') || reached.has(cleanupArrival)}
+              />
+            );
+          }
+          if (flight.kind === 'enemyReveal') {
+            return (
+              <EnemyRevealCard
+                key={index}
+                card={flight.card}
+                geometry={flight.from}
+                hidden={!reached.has(enemyRevealMotion.departure)}
               />
             );
           }

@@ -13,6 +13,8 @@ export type GamePresentationContextValue = {
   stagedBattlefield: BattleView | null;
   hiddenHandCards: ReadonlySet<string>;
   displayedEnemy: { battle: BattleView; departed: boolean } | null;
+  enemyReveal: 'back' | 'face' | null;
+  displayedCastleCount: number | null;
   terminalAttackTable: ActiveGameView | null;
   attackImpact: { phase: 'flight' | 'impact'; hit: AttackImpact } | null;
   displayedPiles: PileCounts | null;
@@ -28,7 +30,10 @@ export type GamePresentationContextValue = {
     events: readonly GameEvent[],
     localPlayerId: string,
     commitView: () => void,
-    consecutiveViews: { previous: GameView; incoming: GameView; reconnecting: boolean } | null,
+    views:
+      | { previous: GameView; incoming: GameView; reconnecting: boolean }
+      | { incoming: GameView; kind: 'new-match' }
+      | null,
   ) => void;
   switchSession: (sessionKey: string | null) => void;
 };

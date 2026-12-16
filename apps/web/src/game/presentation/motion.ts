@@ -25,6 +25,15 @@ export const easing = {
 
 export const attackImpactMotion = { pickup: 0.06, reaction: 0.18, health: 0.28 } as const;
 
+export const enemyRevealMotion = {
+  travel: 0.32,
+  flipStart: 0.24,
+  flipHalf: 0.12,
+  informationFade: 0.18,
+  departure: 'castleDeparture',
+  face: 'enemyFace',
+} as const;
+
 export const enemyDepartureMotion = {
   recognition: 0.22,
   informationFade: 0.16,

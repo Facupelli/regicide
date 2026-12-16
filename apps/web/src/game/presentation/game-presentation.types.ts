@@ -9,6 +9,7 @@ export type GamePresentationAnchorKey =
   | 'battle-target'
   | 'battle-field'
   | 'enemy'
+  | 'castle'
   | 'discard'
   | 'tavern';
 export const gamePresentationAnchor = {
@@ -19,6 +20,7 @@ export const gamePresentationAnchor = {
   battleTarget: 'battle-target',
   battleField: 'battle-field',
   enemy: 'enemy',
+  castle: 'castle',
   discard: 'discard',
   tavern: 'tavern',
 } as const;
@@ -60,6 +62,8 @@ export type PreparedEnemyDefeatSequence = {
   heartsRecovery: PreparedHeartsRecovery | null;
   diamondCardsDrawn: PreparedDiamondCardsDrawn | null;
 };
+export type PreparedEnemyReveal = { type: 'enemyReveal'; card: RoyalCard; castleBefore: number };
+
 export type PreparedGamePresentation =
   | (Transfer & { type: 'cardsDiscardedForDamage' })
   | PreparedCardsPlayed

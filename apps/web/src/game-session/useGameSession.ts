@@ -191,7 +191,7 @@ export function useGameSession() {
   );
 
   const onGameUpdated = useEffectEvent(
-    (gameId: string, playerToken: string, message: GameUpdatedMessage) => {
+    (gameId: string, playerToken: string, message: GameUpdatedMessage, observedLobby: boolean) => {
       const current = state;
       if (
         (current.status !== 'lobby' && current.status !== 'playing') ||
@@ -216,7 +216,9 @@ export function useGameSession() {
               revision: message.revision,
             });
           },
-          null,
+          observedLobby && message.revision === 0
+            ? { kind: 'new-match', incoming: message.view }
+            : null,
         );
         return;
       }
@@ -311,14 +313,21 @@ export function useGameSession() {
     if (!gameId || !playerToken) {
       return;
     }
+    let observedLobby = false;
     return connectGameSocket({
       gameId,
       playerToken,
-      onLobbyUpdated: (message) => onLobbyUpdated(gameId, playerToken, message),
-      onGameUpdated: (message) => onGameUpdated(gameId, playerToken, message),
+      onLobbyUpdated: (message) => {
+        observedLobby = true;
+        onLobbyUpdated(gameId, playerToken, message);
+      },
+      onGameUpdated: (message) => onGameUpdated(gameId, playerToken, message, observedLobby),
       onAgentPaused: (message) => onAgentPaused(gameId, playerToken, message),
       onAgentResumed: (message) => onAgentResumed(gameId, playerToken, message),
-      onDisconnected: () => onDisconnected(gameId, playerToken),
+      onDisconnected: () => {
+        observedLobby = false;
+        onDisconnected(gameId, playerToken);
+      },
     });
   }, [gameId, playerToken]);
 
@@ -395,11 +404,14 @@ export function useGameSession() {
       saveSession(lobby);
       const response = await startGame(lobby.gameId, lobby.playerToken);
       presentation.switchSession(lobby.gameId);
-      dispatch({
-        type: 'solo-game-started',
-        identity: lobby,
-        view: response.view,
-      });
+      presentation.presentUpdate(
+        lobby.gameId,
+        0,
+        [],
+        lobby.playerId,
+        () => dispatch({ type: 'solo-game-started', identity: lobby, view: response.view }),
+        { kind: 'new-match', incoming: response.view },
+      );
     } catch (error) {
       dispatch({
         type: 'session-load-failed',

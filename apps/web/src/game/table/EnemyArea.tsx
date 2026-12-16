@@ -8,6 +8,7 @@ import {
   attackImpactMotion,
   easing,
   enemyDepartureMotion,
+  enemyRevealMotion,
   shieldEmphasisMotion,
 } from '../presentation/motion.ts';
 
@@ -42,7 +43,7 @@ export function EnemyArea({
   battle: BattleView;
   forecast: ReturnType<typeof previewAttack> | null;
 }) {
-  const { registerAnchor, displayedEnemy, attackImpact } = useGamePresentation();
+  const { registerAnchor, displayedEnemy, enemyReveal, attackImpact } = useGamePresentation();
   const battle = displayedEnemy?.battle ?? currentBattle;
   const attack = attackImpact?.hit.enemyId === battle.enemy.id ? attackImpact : null;
   const hitImpact = attack?.phase === 'impact' ? attack.hit : null;
@@ -60,7 +61,7 @@ export function EnemyArea({
       held: preview.attack === attack?.hit ? preview.held : acceptedPreview,
     });
   }
-  const forecast = displayedEnemy ? null : currentForecast;
+  const forecast = displayedEnemy || enemyReveal ? null : currentForecast;
   const health = hitImpact?.after ?? Math.max(0, battle.enemyHealth - battle.damageDealt);
   const heldHealth = preview.held?.remaining;
   const remaining =
@@ -154,6 +155,13 @@ export function EnemyArea({
   }, [hitImpact, becomesProtected]);
   const { rank, suit } = battle.enemy;
   const departed = displayedEnemy?.departed ?? false;
+  const informationHidden = departed || enemyReveal === 'back';
+  let informationFade: number = 0;
+  if (departed) {
+    informationFade = enemyDepartureMotion.informationFade;
+  } else if (enemyReveal === 'face') {
+    informationFade = enemyRevealMotion.informationFade;
+  }
   return (
     <section
       aria-label="Enemy"
@@ -163,18 +171,17 @@ export function EnemyArea({
         <PlayingCard
           card={battle.enemy}
           variant="enemy"
-          invisible={departed}
+          invisible={departed || enemyReveal !== null}
           elementRef={(element) => {
             card.current = element;
           }}
         />
       </div>
       <div
-        aria-hidden={departed || undefined}
-        className={`w-[204px] min-w-0 text-[15px] leading-5 text-muted-foreground [@media(height<700px)]:leading-[17px] ${departed ? 'opacity-0 transition-opacity ease-linear motion-reduce:transition-none' : ''}`}
-        style={{
-          transitionDuration: departed ? `${enemyDepartureMotion.informationFade}s` : undefined,
-        }}
+        key={battle.enemy.id}
+        aria-hidden={informationHidden || undefined}
+        className={`w-[204px] min-w-0 text-[15px] leading-5 text-muted-foreground transition-opacity ease-linear motion-reduce:transition-none [@media(height<700px)]:leading-[17px] ${informationHidden ? 'opacity-0' : ''}`}
+        style={{ transitionDuration: `${informationFade}s` }}
       >
         <h2 className="font-display text-[clamp(19px,6vw,23px)] leading-tight font-bold text-foreground">
           <span className="capitalize">{rank}</span> of <span className="capitalize">{suit}</span>

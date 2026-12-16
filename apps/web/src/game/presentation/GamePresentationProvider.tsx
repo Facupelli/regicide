@@ -8,9 +8,14 @@ import {
 } from './GamePresentationContext.ts';
 import { measureAnchor, type Anchor } from './card-geometry.ts';
 import type { GamePresentationAnchorKey } from './game-presentation.types.ts';
-import { recoveryMilestone } from './motion.ts';
+import { enemyRevealMotion, recoveryMilestone } from './motion.ts';
 import { prepare } from './prepare.ts';
-import { prepareEntries, type AttackImpact, type PresentationEntry } from './presentation-state.ts';
+import {
+  prepareEnemyReveal,
+  prepareEntries,
+  type AttackImpact,
+  type PresentationEntry,
+} from './presentation-state.ts';
 
 type Queue = {
   entries: readonly PresentationEntry[];
@@ -76,21 +81,26 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
     (gameId, revision, events, localPlayerId, commitView, views) => {
       const canAnimate =
         !skipMotion && session.current === gameId && document.visibilityState === 'visible';
-      const entries =
-        canAnimate && views
-          ? prepareEntries(
-              gameId,
-              revision,
-              views.previous,
-              views.incoming,
-              events,
-              prepare(events, localPlayerId, views.previous, views.incoming, measure),
-            )
-          : null;
+      let entries: PresentationEntry[] | null = null;
+      if (canAnimate && views) {
+        if ('previous' in views) {
+          entries = prepareEntries(
+            gameId,
+            revision,
+            views.previous,
+            views.incoming,
+            events,
+            prepare(events, localPlayerId, views.previous, views.incoming, measure),
+            !views.reconnecting,
+          );
+        } else if (views.incoming.status === 'active') {
+          entries = [prepareEnemyReveal(gameId, revision, views.incoming)];
+        }
+      }
       flushSync(() => {
         setQueue(entries?.length ? { entries, step: 0, impact: null } : empty);
         setHandRedistributionView(
-          canAnimate && views && !views.reconnecting ? views.incoming : null,
+          canAnimate && views && 'previous' in views && !views.reconnecting ? views.incoming : null,
         );
         commitView();
       });
@@ -160,6 +170,16 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
         }
       }
     }
+    const reveal = queue.entries.find(({ presentation }) => presentation.type === 'enemyReveal');
+    const revealActive = reveal !== undefined && active === reveal;
+    let enemyReveal: GamePresentationContextValue['enemyReveal'] = null;
+    if (revealActive) {
+      enemyReveal = milestone?.key === enemyRevealMotion.face ? 'face' : 'back';
+    }
+    const displayedCastleCount =
+      reveal?.presentation.type === 'enemyReveal' && (!revealActive || queue.step === 0)
+        ? reveal.presentation.castleBefore
+        : null;
     let attackImpact: GamePresentationContextValue['attackImpact'] = null;
     if (queue.impact) {
       attackImpact = { phase: 'impact', hit: queue.impact };
@@ -179,6 +199,8 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
         active?.presentation.type === 'enemyDefeatSequence' ? active.previousBattle : null,
       hiddenHandCards,
       displayedEnemy,
+      enemyReveal,
+      displayedCastleCount,
       terminalAttackTable: active?.terminalAttackTable ?? null,
       attackImpact,
       presentUpdate,
@@ -200,7 +222,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
       {active &&
         createPortal(
           <AnimationOverlay
-            key={`${active.gameId}:${active.revision}:${active.presentation.eventId}`}
+            key={`${active.gameId}:${active.revision}:${active.presentation.type === 'enemyReveal' ? 'reveal' : active.presentation.eventId}`}
             entry={active}
             step={queue.step}
             holdForImpact={active.terminalAttackTable !== null && queue.entries.length === 1}

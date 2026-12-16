@@ -29,12 +29,14 @@ export function ResourceArea({ view }: Pick<TableProps, 'view'>) {
   const {
     registerAnchor,
     displayedPiles,
+    displayedCastleCount,
+    enemyReveal,
     damageDiscardInFlight,
     diamondDealInFlight,
     heartsRecoveryInFlight,
   } = useGamePresentation();
   const piles = [
-    ['Castle', view.castle.remainingCards, null],
+    ['Castle', displayedCastleCount ?? view.castle.remainingCards, gamePresentationAnchor.castle],
     [
       'Tavern',
       displayedPiles?.tavernCount ?? view.tavern.remainingCards,
@@ -51,8 +53,10 @@ export function ResourceArea({ view }: Pick<TableProps, 'view'>) {
       {piles.map(([label, count, anchor]) => {
         const isDiscard = anchor === gamePresentationAnchor.discard;
         const isTavern = anchor === gamePresentationAnchor.tavern;
-        const emptyDiscard = isDiscard && count === 0;
+        const isCastle = anchor === gamePresentationAnchor.castle;
+        const empty = (isDiscard || isCastle) && count === 0;
         const raiseCounter =
+          (isCastle && enemyReveal !== null) ||
           (isDiscard && (damageDiscardInFlight || heartsRecoveryInFlight)) ||
           (isTavern && (diamondDealInFlight || heartsRecoveryInFlight));
         return (
@@ -63,7 +67,7 @@ export function ResourceArea({ view }: Pick<TableProps, 'view'>) {
             className="flex w-12 flex-col items-center gap-2 text-[13px] text-muted-foreground"
           >
             <div
-              className={`relative ${emptyDiscard ? 'rounded-[7%/5%] outline outline-dashed outline-card-border' : ''}`}
+              className={`relative ${empty ? 'rounded-[7%/5%] outline outline-dashed outline-card-border' : ''}`}
             >
               {count > 1 && (
                 <span aria-hidden="true" className="absolute top-1 left-1">
@@ -72,12 +76,8 @@ export function ResourceArea({ view }: Pick<TableProps, 'view'>) {
               )}
               <PlayingCard
                 variant="pile"
-                invisible={emptyDiscard}
-                elementRef={(element) => {
-                  if (anchor) {
-                    registerAnchor(anchor, element);
-                  }
-                }}
+                invisible={empty}
+                elementRef={(element) => registerAnchor(anchor, element)}
               />
               <strong
                 className={`absolute -right-3 -bottom-2 grid size-[26px] place-items-center rounded-full border border-card-border bg-panel text-sm text-foreground ${raiseCounter ? 'z-101' : ''}`}

@@ -4,6 +4,7 @@ import {
   gamePresentationAnchor as anchor,
   type Measure,
   type PreparedGamePresentation,
+  type PreparedEnemyReveal,
   type PreparedDiamondCardsDrawn,
   type PreparedHeartsRecovery,
 } from '../game-presentation.types.ts';
@@ -14,6 +15,7 @@ import {
   dealTiming,
   duration,
   enemyDepartureMotion,
+  enemyRevealMotion,
   playArrival,
   recoveryMilestone,
   recoveryMotion,
@@ -37,6 +39,7 @@ type Flight = {
 } & (
   | { kind: 'placement' | 'damageDiscard'; card: Card; arrivalKey: string | undefined }
   | { kind: 'enemyDeparture'; card: Card; artworkHold: number; arrivalKey: 'enemy' }
+  | { kind: 'enemyReveal'; card: Card }
   | { kind: 'cleanup'; layers: CleanupLayer[]; travelStart: number }
   | { kind: 'recovery'; visibleCards: number; lifted: CardGeometry; travelStart: number }
   | {
@@ -127,7 +130,7 @@ function cleanupFlight(
 }
 
 export function cardSequence(
-  presentation: PreparedGamePresentation,
+  presentation: PreparedGamePresentation | PreparedEnemyReveal,
   measure: Measure,
   impactArrival?: string,
   holdForImpact = false,
@@ -261,6 +264,33 @@ export function cardSequence(
     case 'diamondCardsDrawn':
       deal(presentation, 0);
       break;
+    case 'enemyReveal': {
+      const source = measure(anchor.castle);
+      const to = measure(anchor.enemy);
+      if (source && to) {
+        flights.push({
+          kind: 'enemyReveal',
+          card: presentation.card,
+          from: {
+            ...source,
+            width: Math.min(source.width, to.width),
+            height: Math.min(source.height, to.height),
+          },
+          to,
+          start: 0,
+          end: enemyRevealMotion.travel,
+        });
+        arrivals.push(
+          { key: enemyRevealMotion.departure, at: 0 },
+          {
+            key: enemyRevealMotion.face,
+            at: enemyRevealMotion.flipStart + enemyRevealMotion.flipHalf,
+            timing: 'end',
+          },
+        );
+      }
+      break;
+    }
     case 'enemyDefeatSequence': {
       const { playedCards, battleCards, enemy, heartsRecovery, diamondCardsDrawn } = presentation;
       const target = measure(anchor.battleTarget);

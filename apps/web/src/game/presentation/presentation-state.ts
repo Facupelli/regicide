@@ -1,10 +1,17 @@
 import type { ActiveGameView, BattleView, GameEvent, GameView } from '@regicide/protocol';
 import type {
   PreparedDiamondCardsDrawn,
+  PreparedEnemyReveal,
   PreparedGamePresentation,
   PreparedHeartsRecovery,
 } from './game-presentation.types.ts';
-import { cleanupArrival, dealTiming, playArrival, recoveryMilestone } from './motion.ts';
+import {
+  cleanupArrival,
+  dealTiming,
+  enemyRevealMotion,
+  playArrival,
+  recoveryMilestone,
+} from './motion.ts';
 
 export type PileCounts = Readonly<{ discardCount: number; tavernCount: number }>;
 export type DisplayCounts = PileCounts & {
@@ -28,7 +35,7 @@ export type PresentationEntry = Readonly<{
   impact: AttackImpact | null;
   terminalAttackTable: ActiveGameView | null;
   previousBattle: BattleView;
-  presentation: PreparedGamePresentation;
+  presentation: PreparedGamePresentation | PreparedEnemyReveal;
   gameId: string;
   revision: number;
   baseline: DisplayCounts;
@@ -97,6 +104,31 @@ export function pileCounts(view: GameView): PileCounts {
   return { discardCount: view.discard.cards.length, tavernCount: view.tavern.remainingCards };
 }
 
+export function prepareEnemyReveal(
+  gameId: string,
+  revision: number,
+  incoming: ActiveGameView,
+  baseline: DisplayCounts = { ...pileCounts(incoming), handCounts: null },
+): PresentationEntry {
+  return {
+    gameId,
+    revision,
+    presentation: {
+      type: 'enemyReveal',
+      card: incoming.battle.enemy,
+      castleBefore: incoming.castle.remainingCards + 1,
+    },
+    previousBattle: incoming.battle,
+    terminalAttackTable: null,
+    impact: null,
+    baseline,
+    milestones: [enemyRevealMotion.departure, enemyRevealMotion.face].map((key) => ({
+      key,
+      counts: baseline,
+    })),
+  };
+}
+
 export function prepareEntries(
   gameId: string,
   revision: number,
@@ -104,6 +136,7 @@ export function prepareEntries(
   incoming: GameView,
   events: readonly GameEvent[],
   presentations: readonly PreparedGamePresentation[],
+  revealEnemy: boolean,
 ): PresentationEntry[] | null {
   if (previous.status !== 'active') {
     return null;
@@ -274,6 +307,15 @@ export function prepareEntries(
       incoming.players.some((player) => counts.handCounts?.[player.id] !== player.handSize))
   ) {
     return null;
+  }
+  if (
+    revealEnemy &&
+    incoming.status === 'active' &&
+    previous.battle.enemy.id !== incoming.battle.enemy.id &&
+    previous.castle.remainingCards === incoming.castle.remainingCards + 1 &&
+    entries.at(-1)?.presentation.type === 'enemyDefeatSequence'
+  ) {
+    entries.push(prepareEnemyReveal(gameId, revision, incoming, counts));
   }
   return entries;
 }
