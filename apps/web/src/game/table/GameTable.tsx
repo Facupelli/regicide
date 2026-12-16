@@ -1,3 +1,6 @@
+import { previewAttack } from '@regicide/game-engine';
+import { evaluatePlaySelection } from '../interaction/selection.ts';
+import { usePreferences } from '../preferences-context.ts';
 import { TurnNotice } from './sheet-context.ts';
 import { Inspection } from '../cards/Inspection.tsx';
 import { GameSettings } from './GameSettings.tsx';
@@ -13,6 +16,7 @@ import './table.css';
 
 export function GameTable(props: TableProps) {
   const { view } = props;
+  const { previews } = usePreferences();
   if (view.status === 'game-over') {
     return (
       <Results
@@ -24,6 +28,18 @@ export function GameTable(props: TableProps) {
     );
   }
   const { battle } = view;
+  const selection = evaluatePlaySelection(
+    view.viewer.hand,
+    view.interaction.kind === 'turn' ? props.selectedCardIds : [],
+  );
+  const forecast =
+    previews.enabled && selection.kind === 'valid' && selection.play.kind === 'attack'
+      ? previewAttack(battle, selection.play, {
+          handSizes: view.players.map((player) => player.handSize),
+          tavern: view.tavern.remainingCards,
+          discard: view.discard.cards.length,
+        })
+      : null;
   const current = view.players.find((player) => player.id === view.currentPlayerId);
   const notice = view.currentPlayerId === view.viewer.id ? 'Your turn' : `Turn: ${current?.name}`;
   return (
@@ -44,9 +60,9 @@ export function GameTable(props: TableProps) {
             </div>
           </header>
           <ResourceArea view={view} />
-          <EnemyArea battle={battle} />
+          <EnemyArea battle={battle} forecast={forecast} />
           <BattleArea battle={battle} history={props.history} view={view} />
-          <DecisionArea {...props} view={view} />
+          <DecisionArea {...props} view={view} selection={selection} forecast={forecast} />
         </div>
       </Inspection>
     </TurnNotice>

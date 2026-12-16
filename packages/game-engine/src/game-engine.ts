@@ -415,10 +415,11 @@ export function previewAttack(
   const capacity = counts.handSizes.reduce((sum, size) => sum + limit - size, play.cards.length);
   const drawn = Math.min(draw, counts.tavern + recovered, capacity);
   const after = { ...battle, plays: [...battle.plays, play] };
-  const { remaining, defeat } = attackResult(after, play);
+  const { damageDealt, remaining, defeat } = attackResult(after, play);
   const shield = activeShield(after);
   const suits = playSuits(play);
   return {
+    damage: damageDealt - battle.damageDealt,
     remaining,
     defeat,
     incoming: defeat ? 0 : retaliationDamage(enemyAttack(battle.enemy), shield),

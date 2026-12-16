@@ -1,42 +1,33 @@
-import { previewAttack, type PlayValidation } from '@regicide/game-engine';
-import type { ActiveGameView, GameView } from '@regicide/protocol';
+import type { previewAttack } from '@regicide/game-engine';
+import type { BattleView, GameView } from '@regicide/protocol';
 import { NextPlayerPrompt, YieldPrompt } from './DecisionPrompts.tsx';
 import { Button } from '../../ui/Button.tsx';
-import { evaluatePlaySelection, selectedDamageValue } from '../interaction/selection.ts';
+import { type PlaySelectionState, selectedDamageValue } from '../interaction/selection.ts';
 import { cardLabel } from '../cards/card-label.ts';
 import { usePreferences } from '../preferences-context.ts';
 import { PlayerHand } from './PlayerHand.tsx';
 import type { TableProps } from './table.types.ts';
 
-function Forecast({
-  view,
-  play,
+type Forecast = ReturnType<typeof previewAttack>;
+
+function Effects({
+  forecast,
+  battle,
+  destination,
 }: {
-  view: ActiveGameView;
-  play: Extract<PlayValidation, { kind: 'valid' }>['play'];
+  forecast: Forecast;
+  battle: BattleView;
+  destination: string;
 }) {
-  if (play.kind === 'jester') {
-    return <p>No incoming hit. Remove immunity and choose who plays next.</p>;
-  }
-  const { battle, players, tavern, discard } = view;
-  const forecast = previewAttack(battle, play, {
-    handSizes: players.map((player) => player.handSize),
-    tavern: tavern.remainingCards,
-    discard: discard.cards.length,
-  });
   const effects: [string, string][] = [];
-  const outcomes = { exact: ['Exact hit', 'Recruit'], overkill: ['Overkill', 'To discard'] };
-  const [label, value] = forecast.defeat
-    ? outcomes[forecast.defeat]
-    : ['Shield', forecast.shield ?? battle.shield];
   if (forecast.recovered !== null) {
     effects.push(['hearts', `Recover ${forecast.recovered}`]);
   }
   if (forecast.drawn !== null) {
     effects.push(['diamonds', `Draw ${forecast.drawn}`]);
   }
-  if (forecast.defeat && forecast.shield !== null) {
-    effects.push(['spades', `Shield ${forecast.shield}`]);
+  if (!forecast.defeat && forecast.shield !== null) {
+    effects.push(['spades', `Shield +${forecast.shield - battle.shield}`]);
   }
   if (forecast.doubled) {
     effects.push(['clubs', '×2 damage']);
@@ -45,45 +36,26 @@ function Forecast({
     effects.push([battle.enemy.suit, 'Blocked']);
   }
   return (
-    <>
-      <div className="forecast">
-        <dl>
-          <dt>Enemy health</dt>
-          <dd className="text-foreground">
-            {battle.enemyHealth - battle.damageDealt} → {forecast.remaining}
-          </dd>
-        </dl>
-        <dl>
-          <dt>Incoming hit</dt>
-          <dd className="text-primary">{forecast.incoming}</dd>
-        </dl>
-        <dl>
-          <dt>{label}</dt>
-          <dd className="text-foreground">
-            {value}
-            {forecast.defeat === 'exact' && <span className="sr-only"> to Tavern</span>}
-          </dd>
-        </dl>
-      </div>
-      <ul className="mt-1 flex flex-wrap gap-x-2 text-[13px] leading-4">
-        {effects.map(([suit, effect]) => (
-          <li key={suit} className="flex items-center gap-1">
-            <img
-              className="w-3 brightness-0 invert-[85%]"
-              src={`${import.meta.env.BASE_URL}zonda/icons/${suit}.svg`}
-              alt={suit}
-            />
-            {suit === 'clubs' && forecast.doubled && effects.length > 3 ? (
-              <span>
-                ×2<span className="sr-only"> damage</span>
-              </span>
-            ) : (
-              effect
-            )}
-          </li>
-        ))}
-      </ul>
-    </>
+    <ul
+      className={`flex flex-wrap items-center gap-x-3 leading-5 ${effects.length + Number(!!destination) > 2 ? 'text-[13px]' : ''}`}
+    >
+      {destination && <li>{destination}</li>}
+      {effects.map(([suit, effect]) => (
+        <li key={suit} className="flex items-center gap-1.5">
+          {destination && (
+            <span aria-hidden="true" className="mr-1 text-muted-foreground">
+              ·
+            </span>
+          )}
+          <img
+            className="w-3 brightness-0 invert-[85%]"
+            src={`${import.meta.env.BASE_URL}zonda/icons/${suit}.svg`}
+            alt={suit}
+          />
+          {effect}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -94,7 +66,11 @@ const waitingLabels = {
 };
 
 export function DecisionArea(
-  props: TableProps & { view: Extract<GameView, { status: 'active' }> },
+  props: TableProps & {
+    view: Extract<GameView, { status: 'active' }>;
+    selection: PlaySelectionState;
+    forecast: Forecast | null;
+  },
 ) {
   const { view, selectedCardIds, onAction, actionPending, actionsDisabled, actionError } = props;
   const disabled = actionPending || actionsDisabled;
@@ -111,30 +87,35 @@ export function DecisionArea(
   switch (interaction.kind) {
     case 'turn': {
       title = 'Your turn';
-      const selection = evaluatePlaySelection(viewer.hand, selectedCardIds);
+      counter = '';
+      const { selection, forecast } = props;
       if (selection.kind === 'invalid') {
         detail = <p className="text-danger">Invalid play: {selection.reason}</p>;
-      } else if (selection.kind === 'valid' && previews.enabled) {
-        detail = <Forecast view={view} play={selection.play} />;
-      } else {
-        detail = (
-          <dl className="forecast [&_dd]:text-foreground">
-            <div>
-              <dt>Enemy health</dt>
-              <dd>
-                {Math.max(0, battle.enemyHealth - battle.damageDealt)} / {battle.enemyHealth}
-              </dd>
-            </div>
-            <div>
-              <dt>Attack</dt>
-              <dd>{battle.enemyAttack}</dd>
-            </div>
-            <div>
-              <dt>Shield</dt>
-              <dd>{battle.shield}</dd>
-            </div>
-          </dl>
-        );
+      } else if (forecast) {
+        const damage = `${forecast.damage} damage`;
+        title = damage;
+        let destination = '';
+        if (forecast.defeat) {
+          const { rank } = battle.enemy;
+          const name = rank.charAt(0).toUpperCase() + rank.slice(1);
+          counter = damage;
+          if (!view.castle.remainingCards) {
+            title = 'Victory';
+          } else if (forecast.defeat === 'exact') {
+            title = <span className="text-card-selected">Recruit the {name}</span>;
+            destination = `${name} goes on top of the Tavern.`;
+          } else {
+            title = 'Overkill';
+            destination = `${name} goes to discard`;
+          }
+        }
+        detail = <Effects forecast={forecast} battle={battle} destination={destination} />;
+      } else if (
+        selection.kind === 'valid' &&
+        previews.enabled &&
+        selection.play.kind === 'jester'
+      ) {
+        detail = <p>No incoming hit. Remove immunity and choose who plays next.</p>;
       }
       actions = (
         <div className="grid grid-cols-[23%_1fr] gap-3">
@@ -271,11 +252,21 @@ export function DecisionArea(
       )}
       <div
         data-verify="decision"
-        className="min-h-[88px] max-h-[max(88px,16dvh)] overflow-y-auto text-[15px]"
+        aria-live="polite"
+        aria-atomic="true"
+        className={`min-h-[88px] max-h-[max(88px,16dvh)] overflow-y-auto text-[15px] ${interaction.kind === 'turn' ? 'pt-1.5' : ''}`}
       >
         <div className="mb-1 flex items-center justify-between gap-2">
-          <h2 className="truncate font-display text-[23px] leading-7 font-bold">{title}</h2>
-          <span className="shrink-0 text-muted-foreground">{counter}</span>
+          <h2 className="truncate font-display text-[clamp(20px,6.2vw,23px)] leading-7 font-bold">
+            {title}
+          </h2>
+          {counter && (
+            <span
+              className={`shrink-0 text-muted-foreground ${props.forecast ? 'font-bold text-base' : ''}`}
+            >
+              {counter}
+            </span>
+          )}
         </div>
         {detail}
       </div>

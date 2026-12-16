@@ -58,6 +58,10 @@ The owner approved reusable local starting positions and development-only server
 
 Proceed with adaptive layout (14A) before final acceptance (14B), carrying forward Step 13 verification gaps, not waiving them. First browser pass only at 320 x 568 and 1440 x 900. Stand by for other sizes. The grid owns remaining height; only the battlefield measures its content box for grouped card packing. Preserve internal scrolling at readability limits rather than scaling the interface.
 
+## Step 15 - Owner-approved turn refinements
+
+`../zonda-step-15/STEP-15.md` and its four frames supersede the original attack panel and boss metrics. Keep actual boss information when previews are off. The primary action owns the attack selection count. No new guidance or preferences. The approved four viewport checks apply to this refinement, not the full outstanding acceptance matrix.
+
 ## Recording later decisions
 
 Append the step number, context, decision, rationale, affected files or contracts, and any owner approval or follow-up. Do not silently rewrite an approved constraint. Keep routine evidence in [progress](progress.md).

@@ -1,6 +1,6 @@
 .game-table {
   /* Keep the artwork and controls intrinsic. Only the battlefield takes spare height. */
-  grid-template-rows: auto auto auto minmax(92px, 1fr) auto;
+  grid-template-rows: auto auto auto minmax(clamp(80px, 14dvh, 92px), 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
   min-height: 0;
   max-height: 860px;
@@ -8,21 +8,6 @@
   --hand-card-width: clamp(50px, min(22vw, 8.8dvh), 72px);
   --pile-card-width: clamp(25px, 4.4dvh, 36px);
   --table-gap: clamp(4px, calc(4dvh - 19px), 12px);
-}
-
-.game-table .forecast {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  font-size: 13px;
-  line-height: 16px;
-  color: var(--color-muted-foreground);
-}
-
-.forecast dd {
-  font-size: clamp(16px, 5vw, 18px);
-  line-height: 20px;
-  font-weight: bold;
 }
 
 @media (height < 700px) {

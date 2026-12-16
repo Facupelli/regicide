@@ -45,6 +45,10 @@ Use the actual device or browser for gestures, zoom, focus, motion and storage. 
 
 These are constructed positions using an engine deal, not records of entire matches. Prior plays are snapshot data without actors. Open the relevant tabs **before** acting to observe attributed history, transitions and the final battle. The loader does not fabricate events or simulate duplicate, late or missing network deliveries.
 
+## Step 15 - Turn feedback
+
+`turn-outcomes`: Jack of Clubs at 10/20, shield 10 and nine discards. In the first seat compare no selection, A♥ + 3♦, 10♠ alone and 10♠ + A♥ without submitting. Two earlier spade plays leave 10♠ available in hand.
+
 ## Adding a position
 
 Edit `tools/game-cli/src/scenarios.ts`. Each `hands` entry defines one seat. Card codes are rank plus suit initial (`6h`, `10c`, `as`), royal IDs (`jack-spades`) or `j1`/`j2` when available. `plays` lists groups oldest first. `attack` resolves one card from the first hand through the engine to enter a decision. The catalog uses the first Jack, first Queen or last King of the specified suit. Cards are taken once from a seeded deck. The remaining cards form discard and Tavern. Session IDs, credentials and links are always fresh.

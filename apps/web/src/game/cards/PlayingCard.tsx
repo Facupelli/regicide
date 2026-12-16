@@ -36,7 +36,7 @@ function BattlefieldIndex({ card }: { card: Exclude<Card, { kind: 'jester' }> })
 const cardStates = {
   normal: '',
   selected: '-translate-y-[18px] ring-3 ring-card-selected',
-  unavailable: 'cursor-not-allowed brightness-75 grayscale',
+  unavailable: 'cursor-not-allowed brightness-75',
   pending: 'cursor-wait brightness-75',
 } as const;
 

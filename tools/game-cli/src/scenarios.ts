@@ -44,6 +44,15 @@ export const scenarios = new Map<string, Position>([
   ],
   ['capped-recovery', { ...queen, discard: 2 }],
   ['capped-draw', full],
+  [
+    'turn-outcomes',
+    {
+      enemy: 'jack-clubs',
+      plays: ['6s', '4s'],
+      hands: ['9s ah 3d 2d 10s', '7c 8h 5d 9c'],
+      discard: 9,
+    },
+  ],
   ['exact-kill', recruit],
   ['overkill', recruit],
   ['defend-eight', { ...queen, attack: '6h' }],
