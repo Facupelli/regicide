@@ -50,7 +50,7 @@ export function PlacementCard({
   card: Card | null;
   geometry: CardGeometry;
   hidden: boolean;
-  kind: 'placement' | 'damageDiscard' | 'deal';
+  kind: 'placement' | 'damageDiscard' | 'deal' | 'enemyDeparture';
 }) {
   return (
     <div
@@ -70,7 +70,7 @@ export function PlacementCard({
           alt=""
         />
       )}
-      {kind === 'damageDiscard' && (
+      {(kind === 'damageDiscard' || kind === 'enemyDeparture') && (
         <img
           data-landing-face=""
           className="absolute inset-0 size-full opacity-0"

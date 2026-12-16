@@ -13,9 +13,7 @@ export const duration = {
   discardStagger: 0.04,
   discardSequence: 0.52,
   impact: 0.16,
-  defeat: 0.42,
   reveal: 0.38,
-  recognition: 0.22,
 } as const;
 
 export const easing = {
@@ -26,6 +24,13 @@ export const easing = {
 } as const;
 
 export const attackImpactMotion = { pickup: 0.06, reaction: 0.18, health: 0.28 } as const;
+
+export const enemyDepartureMotion = {
+  recognition: 0.22,
+  informationFade: 0.16,
+  discard: { travel: 0.36, artworkHold: 0.7 },
+  tavern: { travel: 0.46, artworkHold: 0.8 },
+} as const;
 
 export const shieldEmphasisMotion = { emphasis: 0.1, recovery: 0.22 } as const;
 

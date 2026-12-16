@@ -4,7 +4,12 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useGamePresentation } from '../presentation/GamePresentationContext.ts';
 import { gamePresentationAnchor } from '../presentation/game-presentation.types.ts';
 import { PlayingCard } from '../cards/PlayingCard.tsx';
-import { attackImpactMotion, easing, shieldEmphasisMotion } from '../presentation/motion.ts';
+import {
+  attackImpactMotion,
+  easing,
+  enemyDepartureMotion,
+  shieldEmphasisMotion,
+} from '../presentation/motion.ts';
 
 const pickup = `cubic-bezier(${easing.pickup.join(', ')})`;
 const settle = `cubic-bezier(${easing.settle.join(', ')})`;
@@ -65,7 +70,6 @@ export function EnemyArea({
     heldHealth ?? hitImpact?.before ?? remaining,
   );
   const fadeDamage = hitImpact && heldHealth !== undefined && heldHealth < hitImpact.before;
-  const panel = useRef<HTMLDivElement>(null);
   const solid = useRef<HTMLDivElement>(null);
   const damage = useRef<HTMLDivElement>(null);
   const shieldValue = useRef<HTMLSpanElement>(null);
@@ -106,12 +110,7 @@ export function EnemyArea({
             timing,
           );
     const fade = fadeDamage ? damage.current?.animate({ opacity: [1, 0] }, timing) : null;
-    const keepPanelVisible =
-      hitImpact.after === 0
-        ? panel.current?.animate({ visibility: ['visible', 'visible'] }, timing)
-        : null;
     return () => {
-      keepPanelVisible?.cancel();
       reaction?.cancel();
       transition?.cancel();
       fade?.cancel();
@@ -154,24 +153,28 @@ export function EnemyArea({
     };
   }, [hitImpact, becomesProtected]);
   const { rank, suit } = battle.enemy;
+  const departed = displayedEnemy?.departed ?? false;
   return (
     <section
       aria-label="Enemy"
-      style={{ visibility: displayedEnemy?.departed ? 'hidden' : undefined }}
       className="mx-auto flex w-[90%] max-w-[350px] items-center justify-between gap-3 pl-[4%]"
     >
       <div ref={setAnchor} className="[&>*]:-rotate-4">
         <PlayingCard
           card={battle.enemy}
           variant="enemy"
+          invisible={departed}
           elementRef={(element) => {
             card.current = element;
           }}
         />
       </div>
       <div
-        ref={panel}
-        className="w-[204px] min-w-0 text-[15px] leading-5 text-muted-foreground [@media(height<700px)]:leading-[17px]"
+        aria-hidden={departed || undefined}
+        className={`w-[204px] min-w-0 text-[15px] leading-5 text-muted-foreground [@media(height<700px)]:leading-[17px] ${departed ? 'opacity-0 transition-opacity ease-linear motion-reduce:transition-none' : ''}`}
+        style={{
+          transitionDuration: departed ? `${enemyDepartureMotion.informationFade}s` : undefined,
+        }}
       >
         <h2 className="font-display text-[clamp(19px,6vw,23px)] leading-tight font-bold text-foreground">
           <span className="capitalize">{rank}</span> of <span className="capitalize">{suit}</span>

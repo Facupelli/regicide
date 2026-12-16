@@ -12,6 +12,7 @@ import {
   attackImpactMotion,
   dealTiming,
   duration,
+  enemyDepartureMotion,
   playArrival,
   recoveryMilestone,
   recoveryMotion,
@@ -25,6 +26,7 @@ type Flight = {
   end: number;
 } & (
   | { kind: 'placement' | 'damageDiscard'; card: Card; arrivalKey: string | undefined }
+  | { kind: 'enemyDeparture'; card: Card; artworkHold: number; arrivalKey: 'enemy' }
   | { kind: 'transfer'; appearance: Appearance; visibleFrom: number; fade: number }
   | { kind: 'recovery'; visibleCards: number; lifted: CardGeometry; travelStart: number }
   | {
@@ -222,21 +224,28 @@ export function cardSequence(
         cursor = deal(diamondCardsDrawn, cursor);
       }
       const departure = Math.max(
-        cursor + (playedCards.length === 1 ? duration.recognition : 0),
+        cursor,
+        play.end + enemyDepartureMotion.recognition,
         impactArrival ? play.end + attackImpactMotion.reaction : play.end,
       );
-      const at = departure + duration.defeat;
+      const { travel, artworkHold } = enemyDepartureMotion[enemy.destination];
+      const at = departure + travel;
+      const destination = enemy.destination === 'discard' ? discard : tavern;
       arrivals.push({ key: 'departure', at: departure });
-      fly(
-        { card: enemy.card },
-        enemy.source,
-        enemy.destination === 'discard' ? discard : tavern,
-        departure,
-        at,
-        departure,
-        0.1,
-      );
-      arrivals.push({ key: 'enemy', at });
+      if (enemy.source && destination) {
+        flights.push({
+          kind: 'enemyDeparture',
+          card: enemy.card,
+          from: enemy.source,
+          to: destination,
+          start: departure,
+          end: at,
+          artworkHold,
+          arrivalKey: 'enemy',
+        });
+      } else {
+        arrivals.push({ key: 'enemy', at, timing: 'end' });
+      }
       const cleanup = stagger(at, battleCards.length, duration.flight);
       battleCards.forEach(({ card, source, newlyPlayed, covered }, index) => {
         const playedIndex = playedCards.findIndex((entry) => entry.card.id === card.id);

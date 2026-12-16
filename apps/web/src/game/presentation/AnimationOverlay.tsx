@@ -101,11 +101,13 @@ export const AnimationOverlay = memo(function AnimationOverlay({
         ]);
         const face = element.querySelector('[data-landing-face]');
         if (face) {
-          const crossfade = (end - start) * (flight.kind === 'deal' ? 0.25 : 0.3);
+          const defaultHold = flight.kind === 'deal' ? 0.75 : 0.7;
+          const artworkHold = flight.kind === 'enemyDeparture' ? flight.artworkHold : defaultHold;
+          const crossfadeStart = start + (end - start) * artworkHold;
           sequence.push([
             face,
             { opacity: [0, 1] },
-            { at: end - crossfade, duration: crossfade, ease: 'linear' },
+            { at: crossfadeStart, duration: end - crossfadeStart, ease: 'linear' },
           ]);
         }
         if (flight.kind === 'deal') {
@@ -130,7 +132,7 @@ export const AnimationOverlay = memo(function AnimationOverlay({
               }
             }
           },
-          flight.kind === 'damageDiscard' ? 'end' : 'start',
+          flight.kind === 'placement' ? 'start' : 'end',
         );
         return;
       }
@@ -210,7 +212,8 @@ export const AnimationOverlay = memo(function AnimationOverlay({
                 hidden={
                   flight.kind === 'deal'
                     ? !reached.has(flight.departureKey) || reached.has(flight.arrivalKey)
-                    : landed.has(index)
+                    : landed.has(index) ||
+                      (flight.kind === 'enemyDeparture' && !reached.has('departure'))
                 }
               />
             );
