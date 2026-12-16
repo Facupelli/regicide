@@ -1,41 +1,111 @@
 @import "tailwindcss";
 
-:root {
-  --background: #0f172a;
-  --foreground: #f1f5f9;
-  --table: #0f172a;
-  --panel: #1e293b;
-  --muted: #334155;
-  --muted-foreground: #cbd5e1;
-  --border: #334155;
-  --primary: #f1f5f9;
-  --primary-foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --card-border: #cbd5e1;
-  --card-selected: #38bdf8;
-  --card-unavailable: #94a3b8;
-  --suit-red: #be123c;
-  --suit-black: #0f172a;
-  --danger: #fda4af;
+@font-face {
+  font-family: "Zilla Slab";
+  src: url("/zonda/fonts/ZillaSlab-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-table: var(--table);
-  --color-panel: var(--panel);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-card-border: var(--card-border);
-  --color-card-selected: var(--card-selected);
-  --color-card-unavailable: var(--card-unavailable);
-  --color-suit-red: var(--suit-red);
-  --color-suit-black: var(--suit-black);
-  --color-danger: var(--danger);
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/zonda/fonts/IBMPlexSans_400Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/zonda/fonts/IBMPlexSans_700Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@theme {
+  /* Keep the legacy wide-screen table and side rails out of the single column. */
+  --breakpoint-*: initial;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "Zilla Slab", Georgia, serif;
+  --color-background: #161411;
+  --color-foreground: #fff1d8;
+  --color-panel: #241f1c;
+  --color-header: #1e1b18;
+  --color-muted: #55473b;
+  --color-muted-foreground: #d3c5b6;
+  --color-border: #796757;
+  --color-primary: #ff9058;
+  --color-primary-foreground: #1c1b19;
+  --color-card: #ffedce;
+  --color-card-foreground: var(--color-primary-foreground);
+  --color-card-border: #d3c5b6;
+  --color-card-selected: #a3ddbd;
+  --color-card-unavailable: #a99c8f;
+  --color-suit-red: #a61821;
+  --color-suit-black: var(--color-primary-foreground);
+  --color-danger: #ffab97;
+  --background-image-table: radial-gradient(
+    ellipse at 50% 42%,
+    #423830 0%,
+    #2b2622 68%,
+    #1e1c1a 100%
+  );
+}
+
+@layer base {
+  body {
+    color-scheme: dark;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+  }
+
+  #root {
+    --screen-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-width: 480px;
+    margin-inline: auto;
+    min-height: var(--screen-height);
+    overflow-wrap: anywhere;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-card-selected);
+    outline-offset: 3px;
+  }
+
+  input:not([type="checkbox"]),
+  select {
+    min-height: 54px;
+  }
+
+  input {
+    accent-color: var(--color-primary);
+  }
+}
+
+@layer components {
+  .action {
+    min-height: 54px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 1.125rem;
+    font-weight: 700;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+
+  .action-secondary {
+    background: transparent;
+    border-color: var(--color-border);
+    color: var(--color-foreground);
+  }
 }

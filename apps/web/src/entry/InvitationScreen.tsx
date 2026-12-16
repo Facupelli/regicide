@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import * as v from 'valibot';
 import { PLAYER_NAME_MAX_LENGTH, PlayerNameSchema } from '@regicide/protocol';
 import { Button } from '../ui/Button.tsx';
+import { Wordmark } from './Wordmark.tsx';
 
 export function InvitationScreen({
   error,
@@ -35,9 +36,9 @@ export function InvitationScreen({
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-background p-4 font-sans text-foreground">
+    <main className="flex min-h-(--screen-height) items-center justify-center bg-background p-4 font-sans text-foreground">
       <section className="w-full max-w-md rounded-xl border border-border bg-panel p-4 shadow-xl sm:p-8">
-        <h1 className="text-3xl font-bold">Regicide</h1>
+        <Wordmark />
         {onJoin && (
           <>
             <h2 className="mt-6 text-lg font-semibold">Join invited game</h2>
@@ -76,11 +77,11 @@ export function InvitationScreen({
                   {error}
                 </p>
               )}
-              <Button type="submit" disabled={pending} className="mt-4 min-h-11 w-full">
+              <Button type="submit" disabled={pending} className="mt-4 w-full">
                 {pending ? 'Joining game...' : 'Join invited game'}
               </Button>
             </form>
-            <Button className="mt-3 min-h-11 w-full" onClick={onBack} disabled={pending}>
+            <Button variant="secondary" className="mt-3 w-full" onClick={onBack} disabled={pending}>
               {onResume ? 'Resume current game' : 'Back to home'}
             </Button>
           </>
@@ -91,11 +92,11 @@ export function InvitationScreen({
               {error}
             </p>
             {onRetry && (
-              <Button className="mt-6 min-h-11 w-full" onClick={onRetry}>
+              <Button className="mt-6 w-full" onClick={onRetry}>
                 Try again
               </Button>
             )}
-            <Button className="mt-3 min-h-11 w-full" onClick={onBack}>
+            <Button variant="secondary" className="mt-3 w-full" onClick={onBack}>
               {onResume ? 'Resume current game' : 'Back to home'}
             </Button>
           </>

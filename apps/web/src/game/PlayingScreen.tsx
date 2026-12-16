@@ -79,7 +79,7 @@ export function PlayingScreen({
 
   return (
     <main
-      className="min-h-svh bg-table font-sans lg:min-h-dvh"
+      className="min-h-(--screen-height) bg-table font-sans"
       data-verify="game"
       data-phase={phase}
       data-turn={turn}

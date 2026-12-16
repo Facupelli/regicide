@@ -2,6 +2,7 @@ import { useState } from 'react';
 import * as v from 'valibot';
 import { PLAYER_NAME_MAX_LENGTH, PlayerNameSchema } from '@regicide/protocol';
 import { Button } from '../ui/Button.tsx';
+import { Wordmark } from './Wordmark.tsx';
 
 export function EntryScreen({
   loading,
@@ -34,9 +35,9 @@ export function EntryScreen({
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-background p-4 font-sans text-foreground">
+    <main className="flex min-h-(--screen-height) items-center justify-center bg-background p-4 font-sans text-foreground">
       <div className="w-full max-w-md rounded-xl border border-border bg-panel p-4 shadow-xl sm:p-8">
-        <h1 className="text-3xl font-bold">Regicide</h1>
+        <Wordmark />
         <div className="mt-8">
           <label htmlFor="player-nickname" className="block text-sm font-medium">
             Your nickname
@@ -64,17 +65,14 @@ export function EntryScreen({
           )}
           <div className="mt-4 flex flex-col gap-4">
             <Button
+              variant="secondary"
               onClick={() => start(onStartSolo)}
               disabled={loading}
-              className="min-h-11 w-full"
+              className="w-full"
             >
               Start Solo Game
             </Button>
-            <Button
-              onClick={() => start(onCreateCoop)}
-              disabled={loading}
-              className="min-h-11 w-full"
-            >
+            <Button onClick={() => start(onCreateCoop)} disabled={loading} className="w-full">
               Create Co-op Game
             </Button>
           </div>
@@ -84,7 +82,12 @@ export function EntryScreen({
           <p className="mt-1 text-sm text-muted-foreground">
             {aiSummary ?? 'Configure AI teammates before creating a co-op game.'}
           </p>
-          <Button className="mt-4 min-h-11 w-full" onClick={onOpenAiSettings} disabled={loading}>
+          <Button
+            variant="secondary"
+            className="mt-4 w-full"
+            onClick={onOpenAiSettings}
+            disabled={loading}
+          >
             {aiConfigured ? 'AI Settings' : 'Configure AI'}
           </Button>
         </section>

@@ -1,6 +1,6 @@
 # Zonda progress
 
-**Next: Step 02 - Theme, shell and shared controls.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
+**Next: Step 03 - Card rendering.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
 
 Update this pointer and the table at the end of each session. A blocked or partially verified step stays open. Never mark an unobserved behavior as verified.
 
@@ -8,8 +8,8 @@ Update this pointer and the table at the end of each session. A blocked or parti
 | --- | --- | --- |
 | 00 | Approved roadmap and fresh-session handoff | Complete |
 | 01 | Lightweight baseline | Complete |
-| 02 | Theme, shell and shared controls | Next |
-| 03 | Card rendering | Pending |
+| 02 | Theme, shell and shared controls | Complete |
+| 03 | Card rendering | Next |
 | 04 | Home, invitations and AI settings | Pending |
 | 05 | Lobby | Pending |
 | 06 | Table, enemy and battlefield | Pending |
@@ -37,6 +37,15 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - Confirmed `../zonda/START-HERE.md` and runtime assets under `../zonda/assets/`: `zonda.css`, `deck.json`, 54 cards, 5 files in `fonts/`, 4 icons and 3 scenes.
 - Ran `pnpm check` once. Formatting, lint and type checks passed with no baseline failures. Only this handoff changed.
 - Next: read `apps/web/AGENTS.md` and open the Step 02 reference PNGs before implementing the theme, shell and shared controls.
+
+### 02 - Theme, shell and shared controls | Complete
+
+- Started clean on `main` at `30c0083` after committing Step 01 as requested.
+- `apps/web/index.html`, `src/index.css`, `src/ui/Button.tsx` and `src/entry/Wordmark.tsx`: identity, fonts, tokens, focus, buttons, centered 480px shell and safe-area-adjusted dynamic minimum height. Applied to entry, invitation, lobby, AI settings, PlayingScreen and GameTable. No shared dialog consumers yet.
+- `apps/web/public/zonda/`: three WOFF2s, both OFLs, four icons and three scenes. No cards. `pnpm check` and `pnpm --filter web build` passed. Compared exports byte-for-byte to the packet and build output. Built CSS references all three fonts; no unwanted design sources in `dist`.
+- NOT VERIFIED: `bin/browser pages` worked, but opening `http://localhost:3001` returned `ERR_CONNECTION_REFUSED`. Both local ports were unreachable. Stopped the browser session. Reviewed Home, Controls and Desktop references; no live comparisons or captures yet.
+- Owner accepted Step 02 with the browser verification gap documented. Include fonts, focus, controls, scrolling and column layout in the Step 09 visual checkpoint.
+- Next: Step 03 - Card rendering. Review the deck mapping and existing card components.
 
 ## Entry template for subsequent sessions
 

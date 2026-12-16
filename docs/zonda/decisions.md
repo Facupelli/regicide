@@ -25,6 +25,13 @@ These are planning findings, not runtime verification. Recheck them in the ownin
 | Restart | `App.tsx` currently passes `session.returnHome` for both new game and return home. No same-room rematch contract was found. Verify actual lifecycle before exposing any return-to-lobby action. | 13 |
 | Sound | No sound files were found in the repo or supplied runtime packet. Recheck for an existing working sound implementation. If absent, omit the inert toggle and report the design difference. | 12 |
 
+## Step 02 - Single-column migration
+
+The owner approved closing Step 02 without live browser comparisons. This exception applies only to Step 02 and does not waive the Step 09 visual checkpoint.
+
+- `apps/web/src/index.css` clears Tailwind viewport breakpoints so a large browser window cannot activate legacy side rails or expanded hands inside the 480px shell. Use available column space for sizing. Remove obsolete responsive classes as the owning screens migrate; revisit the reset once the legacy layouts are gone.
+- `apps/web/public/zonda/` holds only approved exports and licenses. For future JS asset references prefix `zonda/` with `import.meta.env.BASE_URL`; Vite handles CSS URLs.
+
 ## Recording later decisions
 
 Append the step number, context, decision, rationale, affected files or contracts, and any owner approval or follow-up. Do not silently rewrite an approved constraint. Keep routine evidence in [progress](progress.md).
