@@ -16,7 +16,7 @@ export type GamePresentationContextValue = {
   displayedEnemy: { battle: BattleView; departed: boolean } | null;
   enemyReveal: 'back' | 'face' | null;
   displayedCastleCount: number | null;
-  terminalAttackTable: ActiveGameView | null;
+  resultTransition: { battlefield: ActiveGameView; waitingForGameplay: boolean } | null;
   attackImpact: { phase: 'flight' | 'impact'; hit: AttackImpact } | null;
   displayedPiles: PileCounts | null;
   damageDiscardInFlight: boolean;

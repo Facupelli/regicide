@@ -23,6 +23,23 @@ export const easing = {
   exit: [0.4, 0, 0.8, 0.5],
 } as const;
 
+export const resultTransitionMotion = {
+  win: {
+    battlefield: [0, 220],
+    landscape: [120, 520],
+    heading: [300, 620, 10],
+    summary: [440, 740, 6],
+    actions: [580, 820],
+  },
+  loss: {
+    battlefield: [0, 300],
+    landscape: [150, 600],
+    heading: [350, 650],
+    summary: [480, 780],
+    actions: [620, 860],
+  },
+} as const;
+
 export const turnMotionTiming = { settle: 160, activate: 200 } as const;
 
 export const attackImpactMotion = { pickup: 0.06, reaction: 0.18, health: 0.28 } as const;

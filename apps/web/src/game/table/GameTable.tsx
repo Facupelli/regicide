@@ -1,7 +1,11 @@
+import { useEffect, useLayoutEffect, useRef, type Ref } from 'react';
+import { preload } from 'react-dom';
+import type { ActiveGameView } from '@regicide/protocol';
 import { previewAttack } from '@regicide/game-engine';
 import { evaluatePlaySelection } from '../interaction/selection.ts';
 import { usePreferences } from '../preferences-context.ts';
 import { useGamePresentation } from '../presentation/GamePresentationContext.ts';
+import { resultLandscape, useResultReveal } from '../presentation/useResultReveal.ts';
 import { TurnNotice } from './sheet-context.ts';
 import { Inspection } from '../cards/Inspection.tsx';
 import { GameSettings } from './GameSettings.tsx';
@@ -16,19 +20,63 @@ import type { TableProps } from './table.types.ts';
 import './table.css';
 
 export function GameTable(props: TableProps) {
-  const { terminalAttackTable } = useGamePresentation();
-  const view = terminalAttackTable ?? props.view;
+  const { resultTransition, cancelPresentations } = useGamePresentation();
+  const result = props.view.status === 'game-over' ? props.view : null;
+  const transition = result ? resultTransition : null;
+  const battlefield = useRef<HTMLDivElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const revealing = transition !== null && !transition.waitingForGameplay;
+  useResultReveal(
+    revealing ? (result?.result ?? null) : null,
+    battlefield,
+    section,
+    cancelPresentations,
+  );
+  useEffect(() => {
+    if (!result) {
+      preload(resultLandscape('win'), { as: 'image' });
+      preload(resultLandscape('loss'), { as: 'image' });
+    }
+  }, [result]);
+  useLayoutEffect(() => {
+    if (result) {
+      for (const dialog of battlefield.current?.querySelectorAll<HTMLDialogElement>(
+        'dialog[open]',
+      ) ?? []) {
+        dialog.close();
+      }
+    }
+  }, [result]);
+  const view = transition?.battlefield ?? props.view;
+  return (
+    <div
+      className={`relative flex min-h-0 flex-1 flex-col justify-center-safe ${transition ? 'overflow-clip bg-[#241f1b]' : ''}`}
+      onClick={revealing ? cancelPresentations : undefined}
+    >
+      {view.status === 'active' && (
+        <Battlefield {...props} view={view} tableRef={battlefield} inactive={transition !== null} />
+      )}
+      {result && (
+        <Results
+          view={result}
+          history={props.history}
+          onStartSolo={props.onStartSolo}
+          onReturnHome={props.onReturnHome}
+          sectionRef={section}
+          transitioning={transition !== null}
+        />
+      )}
+    </div>
+  );
+}
+
+function Battlefield({
+  tableRef,
+  inactive,
+  ...props
+}: TableProps & { view: ActiveGameView; tableRef: Ref<HTMLDivElement>; inactive: boolean }) {
+  const { view } = props;
   const { previews } = usePreferences();
-  if (view.status === 'game-over') {
-    return (
-      <Results
-        view={view}
-        history={props.history}
-        onStartSolo={props.onStartSolo}
-        onReturnHome={props.onReturnHome}
-      />
-    );
-  }
   const { battle } = view;
   const selection = evaluatePlaySelection(
     view.viewer.hand,
@@ -51,6 +99,8 @@ export function GameTable(props: TableProps) {
           {notice}
         </span>
         <div
+          ref={tableRef}
+          inert={inactive}
           className="game-table mx-auto grid w-full flex-1 bg-[radial-gradient(ellipse_at_50%_42%,#423830,#27231f_65%,#161411)] text-foreground"
           data-verify="other-players"
         >

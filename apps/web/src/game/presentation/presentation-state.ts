@@ -33,7 +33,7 @@ export type AttackImpact = Readonly<{
 
 export type PresentationEntry = Readonly<{
   impact: AttackImpact | null;
-  terminalAttackTable: ActiveGameView | null;
+  terminal: boolean;
   previousBattle: BattleView;
   presentation: PreparedGamePresentation | PreparedEnemyReveal;
   gameId: string;
@@ -119,13 +119,27 @@ export function prepareEnemyReveal(
       castleBefore: incoming.castle.remainingCards + 1,
     },
     previousBattle: incoming.battle,
-    terminalAttackTable: null,
+    terminal: false,
     impact: null,
     baseline,
     milestones: [enemyRevealMotion.departure, enemyRevealMotion.face].map((key) => ({
       key,
       counts: baseline,
     })),
+  };
+}
+
+export function completedBattlefield(
+  previous: ActiveGameView,
+  incoming: Extract<GameView, { status: 'game-over' }>,
+): ActiveGameView {
+  return {
+    ...incoming,
+    status: 'active',
+    battle: incoming.result === 'loss' ? incoming.battle : previous.battle,
+    interaction: { kind: 'waiting' },
+    currentPlayerId: previous.currentPlayerId,
+    currentDecision: previous.currentDecision,
   };
 }
 
@@ -141,17 +155,7 @@ export function prepareEntries(
   if (previous.status !== 'active') {
     return null;
   }
-  const terminalAttackTable: ActiveGameView | null =
-    incoming.status === 'game-over'
-      ? {
-          ...incoming,
-          status: 'active',
-          battle: incoming.result === 'loss' ? incoming.battle : previous.battle,
-          interaction: { kind: 'waiting' },
-          currentPlayerId: previous.currentPlayerId,
-          currentDecision: previous.currentDecision,
-        }
-      : null;
+  const terminal = incoming.status === 'game-over';
   const consumed = new Set<number>();
   const entries: PresentationEntry[] = [];
   const initialHands = validatedHandCounts(previous, incoming, events);
@@ -288,7 +292,7 @@ export function prepareEntries(
     }
     entries.push({
       impact,
-      terminalAttackTable,
+      terminal,
       presentation,
       gameId,
       revision,
@@ -299,7 +303,6 @@ export function prepareEntries(
   }
   const authoritative = pileCounts(incoming);
   if (
-    (terminalAttackTable && !entries[0]?.impact) ||
     events.some((event) => !consumed.has(event.id)) ||
     counts.discardCount !== authoritative.discardCount ||
     counts.tavernCount !== authoritative.tavernCount ||

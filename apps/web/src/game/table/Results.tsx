@@ -1,4 +1,6 @@
 import type { GameView } from '@regicide/protocol';
+import type { Ref } from 'react';
+import { resultLandscape } from '../presentation/useResultReveal.ts';
 import { Button } from '../../ui/Button.tsx';
 import { BattleHistory } from './BattleHistory.tsx';
 
@@ -9,32 +11,42 @@ export function Results({
   history,
   onStartSolo,
   onReturnHome,
+  sectionRef,
+  transitioning,
 }: Pick<TableProps, 'history' | 'onStartSolo' | 'onReturnHome'> & {
   view: Extract<GameView, { status: 'game-over' }>;
+  sectionRef: Ref<HTMLElement>;
+  transitioning: boolean;
 }) {
   const solo = view.players.length === 1 ? view.players[0] : undefined;
   const won = view.result === 'win';
-  const scene = won ? 'victory' : 'defeat';
   const ranks = 'JJJJQQQQKKKK';
   // The revealed enemy is no longer in the Castle pile.
   const defeated = won ? ranks.length : ranks.length - view.castle.remainingCards - 1;
   return (
-    <section className="flex h-full w-full flex-col overflow-y-auto bg-[#241f1b] text-center">
+    <section
+      ref={sectionRef}
+      inert={transitioning}
+      className={`flex h-full w-full flex-col overflow-y-auto text-center ${transitioning ? 'invisible pointer-events-none absolute inset-0' : 'bg-[#241f1b]'}`}
+    >
       <header
         className={`relative isolate aspect-square min-h-36 w-full pt-[min(2.7dvh,24px)] ${won ? 'text-primary-foreground' : 'text-foreground'}`}
       >
         <img
           alt=""
-          src={`${import.meta.env.BASE_URL}zonda/scenes/${scene}.webp`}
+          src={resultLandscape(view.result)}
+          data-result-part="landscape"
           className="absolute inset-0 -z-10 size-full mask-b-from-90% object-cover object-[center_15%]"
         />
-        <p className="text-sm font-bold tracking-[0.25em]">ZONDA</p>
-        <h1 className="font-display text-[clamp(44px,8dvh,60px)] leading-none">
-          {won ? 'Victory' : 'Defeat'}
-        </h1>
+        <div data-result-part="heading">
+          <p className="text-sm font-bold tracking-[0.25em]">ZONDA</p>
+          <h1 className="font-display text-[clamp(44px,8dvh,60px)] leading-none">
+            {won ? 'Victory' : 'Defeat'}
+          </h1>
+        </div>
       </header>
       <div className="flex flex-1 flex-col justify-between gap-[clamp(8px,5dvh-20px,20px)] px-6 py-[clamp(10px,6dvh-24px,26px)]">
-        <div>
+        <div data-result-part="summary">
           <p
             className={`text-sm font-bold wrap-anywhere uppercase ${won ? 'text-amber-300' : 'text-sky-200'}`}
           >
@@ -58,7 +70,7 @@ export function Results({
               : `The enemy had ${view.battle.enemyHealth - view.battle.damageDealt} health remaining.`}
           </p>
         </div>
-        <div>
+        <div data-result-part="summary">
           <p className="flex justify-between font-bold">
             Enemies defeated{' '}
             <span>
@@ -76,7 +88,10 @@ export function Results({
             ))}
           </div>
         </div>
-        <div className="grid gap-[clamp(4px,5dvh-24px,16px)] text-primary">
+        <div
+          data-result-part="actions"
+          className="grid gap-[clamp(4px,5dvh-24px,16px)] text-primary"
+        >
           <BattleHistory history={history} view={view} label="Battle history" />
           {solo && <Button onClick={() => onStartSolo(solo.name)}>New solo game</Button>}
           <button className="min-h-11 font-bold text-foreground" onClick={onReturnHome}>

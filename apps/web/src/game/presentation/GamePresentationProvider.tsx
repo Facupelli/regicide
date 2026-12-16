@@ -11,6 +11,7 @@ import type { GamePresentationAnchorKey } from './game-presentation.types.ts';
 import { enemyRevealMotion, recoveryMilestone } from './motion.ts';
 import { prepare } from './prepare.ts';
 import {
+  completedBattlefield,
   prepareEnemyReveal,
   prepareEntries,
   type AttackImpact,
@@ -33,7 +34,13 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
   const [turnMotion, setTurnMotion] = useState<GamePresentationContextValue['turnMotion']>(null);
   const [handRedistributionView, setHandRedistributionView] =
     useState<GamePresentationContextValue['handRedistributionView']>(null);
+  const [resultBattlefield, setResultBattlefield] = useState<
+    NonNullable<GamePresentationContextValue['resultTransition']>['battlefield'] | null
+  >(null);
   const active = queue.entries[0];
+  if (skipMotion && resultBattlefield) {
+    setResultBattlefield(null);
+  }
   if (skipMotion && (active || queue.impact)) {
     setQueue(empty);
   }
@@ -55,6 +62,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
   const cancelPresentations = useCallback(() => {
     setQueue(empty);
     setHandRedistributionView(null);
+    setResultBattlefield(null);
   }, []);
   useEffect(() => {
     const visibility = () => {
@@ -83,8 +91,17 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
     (gameId, revision, events, localPlayerId, commitView, views) => {
       const canAnimate =
         !skipMotion && session.current === gameId && document.visibilityState === 'visible';
+      const resultBattlefield =
+        canAnimate &&
+        views &&
+        'previous' in views &&
+        !views.reconnecting &&
+        views.previous.status === 'active' &&
+        views.incoming.status === 'game-over'
+          ? completedBattlefield(views.previous, views.incoming)
+          : null;
       let entries: PresentationEntry[] | null = null;
-      if (canAnimate && views) {
+      if (canAnimate && views && (views.incoming.status === 'active' || resultBattlefield)) {
         if ('previous' in views) {
           entries = prepareEntries(
             gameId,
@@ -116,6 +133,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
             : null,
         );
         setQueue(entries?.length ? { entries, step: 0, impact: null } : empty);
+        setResultBattlefield(resultBattlefield);
         setHandRedistributionView(
           canAnimate && views && 'previous' in views && !views.reconnecting ? views.incoming : null,
         );
@@ -219,7 +237,9 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
       displayedEnemy,
       enemyReveal,
       displayedCastleCount,
-      terminalAttackTable: active?.terminalAttackTable ?? null,
+      resultTransition: resultBattlefield
+        ? { battlefield: resultBattlefield, waitingForGameplay: active !== undefined }
+        : null,
       attackImpact,
       presentUpdate,
       switchSession,
@@ -232,6 +252,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
     skipMotion,
     turnMotion,
     handRedistributionView,
+    resultBattlefield,
     presentUpdate,
     switchSession,
     cancelPresentations,
@@ -245,7 +266,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
             key={`${active.gameId}:${active.revision}:${active.presentation.type === 'enemyReveal' ? 'reveal' : active.presentation.eventId}`}
             entry={active}
             step={queue.step}
-            holdForImpact={active.terminalAttackTable !== null && queue.entries.length === 1}
+            holdForImpact={active.terminal && queue.entries.length === 1}
             measure={measure}
             onArrival={onArrival}
             onComplete={onComplete}
