@@ -127,6 +127,7 @@ export function PlayingScreen({
         view={view}
         selectedCardIds={selectedCardIds}
         onToggleCard={toggleCard}
+        onClearSelection={() => setSelection({ viewVersion, ids: [] })}
         onAction={submit}
         onNewGame={onNewGame}
         onReturnHome={onReturnHome}

@@ -1,224 +1,228 @@
-import type { Interaction } from '@regicide/protocol';
-import type { PlaySelectionState } from '../interaction/selection.ts';
-import { Button } from '../../ui/Button.tsx';
 import { playerLabelForId } from '../../game-session/player-label.ts';
+import { Button } from '../../ui/Button.tsx';
+import { evaluatePlaySelection, selectedDamageValue } from '../interaction/selection.ts';
+import { cardLabel } from '../cards/card-label.ts';
+import { PlayerHand } from './PlayerHand.tsx';
 import type { TableProps } from './table.types.ts';
 
-type DecisionProps = Pick<
-  TableProps,
-  | 'view'
-  | 'selectedCardIds'
-  | 'actionPending'
-  | 'actionsDisabled'
-  | 'actionError'
-  | 'onAction'
-  | 'onNewGame'
-  | 'onReturnHome'
-> & { playSelection: PlaySelectionState; selectedDamage: number; hasOpponents: boolean };
+const waitingLabels = {
+  turn: 'Choosing a play',
+  'damage-discard': 'Defending',
+  'choose-next-player': 'Choosing the next player',
+};
 
-export function DecisionArea({
-  view,
-  selectedCardIds,
-  playSelection,
-  selectedDamage,
-  hasOpponents,
-  actionPending,
-  actionsDisabled,
-  actionError,
-  onAction,
-  onNewGame,
-  onReturnHome,
-}: DecisionProps) {
+export function DecisionArea(props: TableProps) {
+  const { view, selectedCardIds, onAction, actionPending, actionsDisabled, actionError } = props;
+  const disabled = actionPending || actionsDisabled;
+  const count = selectedCardIds.length;
+  const quantity = `${count} ${count === 1 ? 'card' : 'cards'}`;
+  const secondary = 'border-transparent px-1 text-base';
+  let title;
+  let detail;
+  let actions;
+  let counter = `${count} selected`;
+  if (view.status === 'game-over') {
+    title =
+      view.result === 'win'
+        ? `Victory${view.soloVictoryRank ? ` - ${view.soloVictoryRank}` : ''}`
+        : 'Defeat';
+    counter = '';
+    actions = (
+      <div className="flex flex-wrap justify-center gap-2">
+        {view.players.length === 1 && <Button onClick={props.onNewGame}>New solo game</Button>}
+        <Button onClick={props.onReturnHome}>Return home</Button>
+      </div>
+    );
+  } else {
+    const { interaction, battle, viewer } = view;
+    switch (interaction.kind) {
+      case 'turn': {
+        title = 'Your turn';
+        const selection = evaluatePlaySelection(viewer.hand, selectedCardIds);
+        detail =
+          selection.kind === 'invalid' ? (
+            <p className="text-danger">Invalid play: {selection.reason}</p>
+          ) : (
+            <dl className="flex justify-between gap-2 text-[13px] leading-4 text-muted-foreground [&_dd]:text-lg [&_dd]:leading-5 [&_dd]:font-bold [&_dd]:text-foreground">
+              <div>
+                <dt>Enemy health</dt>
+                <dd>
+                  {Math.max(0, battle.enemyHealth - battle.damageDealt)} / {battle.enemyHealth}
+                </dd>
+              </div>
+              <div>
+                <dt>Attack</dt>
+                <dd>{battle.enemyAttack}</dd>
+              </div>
+              <div>
+                <dt>Shield</dt>
+                <dd>{battle.shield}</dd>
+              </div>
+            </dl>
+          );
+        actions = (
+          <div className="grid grid-cols-[23%_1fr] gap-3">
+            {interaction.canYield && (
+              <Button
+                variant="secondary"
+                className={secondary}
+                disabled={disabled}
+                onClick={() => onAction({ kind: 'yield' })}
+              >
+                Yield
+              </Button>
+            )}
+            <Button
+              className="col-start-2"
+              disabled={disabled || selection.kind !== 'valid'}
+              onClick={() => onAction({ kind: 'play-cards', cardIds: selectedCardIds })}
+            >
+              {count ? `Play ${quantity}` : 'Play cards'}
+            </Button>
+          </div>
+        );
+        break;
+      }
+      case 'damage-discard': {
+        title = 'Defend';
+        const { requiredDamage, canAcceptDefeat } = interaction;
+        const damage = selectedDamageValue(viewer.hand, selectedCardIds);
+        const covered = damage >= requiredDamage;
+        const discardLabel = count ? `Discard ${quantity}` : 'Discard';
+        if (canAcceptDefeat) {
+          detail = (
+            <p>
+              Your hand cannot absorb {requiredDamage} damage.{' '}
+              {interaction.canUseSoloJester && 'Use a Solo Jester or accept defeat.'}
+            </p>
+          );
+          actions = (
+            <Button
+              className="w-full"
+              disabled={disabled}
+              onClick={() => onAction({ kind: 'accept-defeat' })}
+            >
+              Accept defeat
+            </Button>
+          );
+          break;
+        }
+        detail =
+          requiredDamage === 0 ? (
+            <p data-verify="zero-damage">No cards need to be discarded.</p>
+          ) : (
+            <div className={covered ? 'text-card-selected' : 'text-foreground'}>
+              <p className="flex items-center justify-between font-bold">
+                Damage covered{' '}
+                <span className="text-lg">
+                  <span data-verify="selected-damage">{damage}</span> /{' '}
+                  <span data-verify="required-damage">{requiredDamage}</span>
+                </span>
+              </p>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className={`h-full ${covered ? 'bg-card-selected' : 'bg-primary'}`}
+                  style={{ width: `${Math.min(100, (100 * damage) / requiredDamage)}%` }}
+                />
+              </div>
+            </div>
+          );
+        actions = (
+          <div className="grid grid-cols-[23%_1fr] gap-3">
+            {requiredDamage > 0 && (
+              <Button
+                variant="secondary"
+                className={secondary}
+                disabled={disabled || !count}
+                onClick={props.onClearSelection}
+              >
+                Clear
+              </Button>
+            )}
+            <Button
+              className="col-start-2"
+              disabled={disabled || !covered}
+              onClick={() =>
+                onAction({
+                  kind: 'discard-for-damage',
+                  cardIds: requiredDamage ? selectedCardIds : [],
+                })
+              }
+            >
+              {requiredDamage ? discardLabel : 'Continue turn'}
+            </Button>
+          </div>
+        );
+        break;
+      }
+      case 'waiting': {
+        const active = view.players.find((player) => player.id === view.currentPlayerId);
+        title = active ? `${active.name}’s turn` : 'Waiting';
+        counter = `${viewer.hand.length} ${viewer.hand.length === 1 ? 'card' : 'cards'}`;
+        const last = battle.plays.at(-1);
+        detail = (
+          <p className="text-muted-foreground">
+            {last
+              ? `Last play: ${last.kind === 'attack' ? last.cards.map(cardLabel).join(' + ') : cardLabel(last.card)}`
+              : 'Waiting for the first play.'}
+          </p>
+        );
+        actions = (
+          <p className="flex min-h-[54px] items-center justify-center gap-3 font-bold text-muted-foreground">
+            <span aria-hidden="true" className="tracking-widest text-primary">
+              •••
+            </span>
+            {waitingLabels[view.currentDecision]}
+          </p>
+        );
+        break;
+      }
+      case 'choose-next-player':
+        title = 'Choose the next player.';
+        counter = '';
+        actions = (
+          <div className="flex flex-wrap gap-2">
+            {interaction.eligiblePlayerIds.map((id) => (
+              <Button
+                key={id}
+                className="wrap-anywhere"
+                disabled={disabled}
+                onClick={() => onAction({ kind: 'choose-next-player', targetPlayerId: id })}
+              >
+                {playerLabelForId(view.players, id)}
+                {id === viewer.id ? ' (You)' : ''}
+              </Button>
+            ))}
+          </div>
+        );
+        break;
+    }
+  }
   return (
     <section
-      className={`col-span-3 self-end rounded-lg border border-border bg-panel/80 px-3 py-2 text-sm lg:self-auto lg:text-base [&_button]:px-2 [&_button]:py-1.5 [&_button]:text-sm sm:[&_button]:px-3 sm:[&_button]:py-2 sm:[&_button]:text-base lg:col-span-1 lg:col-start-2 lg:row-start-4 lg:px-4 ${hasOpponents ? 'row-start-4' : 'row-start-3'}`}
+      className="mt-auto px-5 pb-5 [@media(max-height:800px)]:pb-3"
       aria-label="Current decision"
       aria-busy={actionPending}
     >
-      {view.status === 'game-over' ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-lg font-semibold">
-            {view.result === 'win'
-              ? `Victory${view.soloVictoryRank ? ` - ${view.soloVictoryRank}` : ''}`
-              : 'Defeat'}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {view.players.length === 1 && <Button onClick={onNewGame}>New solo game</Button>}
-            <Button onClick={onReturnHome}>Return home</Button>
-          </div>
-        </div>
-      ) : (
-        <InteractionControls
-          interaction={view.interaction}
-          viewerId={view.viewer.id}
-          currentPlayerId={view.currentPlayerId}
-          players={view.players}
-          selectedCardIds={selectedCardIds}
-          playSelection={playSelection}
-          selectedDamage={selectedDamage}
-          actionPending={actionPending || actionsDisabled}
-          onAction={onAction}
-        />
-      )}
       {actionError && (
         <p role="alert" className="text-danger">
           {actionError}
         </p>
       )}
       {actionPending && (
-        <p role="status" className="text-sm">
+        <p role="status" className="sr-only">
           Submitting action...
         </p>
       )}
+      <div data-verify="decision" className="min-h-[69px] text-[15px]">
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <h2 className="font-display text-[23px] leading-7 font-bold wrap-anywhere">{title}</h2>
+          <span className="shrink-0 text-muted-foreground">{counter}</span>
+        </div>
+        {detail}
+      </div>
+      <PlayerHand {...props} />
+      {actions}
     </section>
   );
-}
-
-function selectionMessage(selection: PlaySelectionState, compact: boolean) {
-  switch (selection.kind) {
-    case 'empty':
-      return compact ? 'Select cards' : 'Select cards from your hand.';
-    case 'valid':
-      return compact ? 'Ready to play' : 'Legal play selected.';
-    case 'invalid':
-      return `Invalid play: ${selection.reason}`;
-  }
-}
-
-function damagePrompt(interaction: Extract<Interaction, { kind: 'damage-discard' }>) {
-  if (interaction.requiredDamage === 0) {
-    return (
-      <p data-verify="decision">
-        <span data-verify="zero-damage">No cards need to be discarded.</span>
-      </p>
-    );
-  }
-  if (interaction.canAcceptDefeat) {
-    return (
-      <p data-verify="decision">
-        Your hand cannot absorb {interaction.requiredDamage} damage. Use a Solo Jester or accept
-        defeat.
-      </p>
-    );
-  }
-  return <p data-verify="decision">Select cards to discard.</p>;
-}
-
-function InteractionControls({
-  interaction,
-  viewerId,
-  currentPlayerId,
-  players,
-  selectedCardIds,
-  playSelection,
-  selectedDamage,
-  actionPending,
-  onAction,
-}: {
-  interaction: Interaction;
-  viewerId: string;
-  currentPlayerId: string;
-  players: TableProps['view']['players'];
-  selectedCardIds: string[];
-  playSelection: PlaySelectionState;
-  selectedDamage: number;
-  actionPending: boolean;
-  onAction: TableProps['onAction'];
-}) {
-  switch (interaction.kind) {
-    case 'turn':
-      return (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p data-verify="decision">
-            <span className="lg:hidden">{selectionMessage(playSelection, true)}</span>
-            <span className="hidden lg:inline">{selectionMessage(playSelection, false)}</span>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              disabled={actionPending || playSelection.kind !== 'valid'}
-              onClick={() => onAction({ kind: 'play-cards', cardIds: selectedCardIds })}
-            >
-              <span className="lg:hidden">Play cards</span>
-              <span className="hidden lg:inline">Play selected cards</span>
-            </Button>
-            {interaction.canYield && (
-              <Button disabled={actionPending} onClick={() => onAction({ kind: 'yield' })}>
-                Yield
-              </Button>
-            )}
-          </div>
-        </div>
-      );
-    case 'damage-discard':
-      return (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div>
-            {damagePrompt(interaction)}
-            {interaction.requiredDamage > 0 && (
-              <p>
-                Selected damage: <span data-verify="selected-damage">{selectedDamage}</span> /{' '}
-                <span data-verify="required-damage">{interaction.requiredDamage}</span>
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {interaction.canAcceptDefeat && (
-              <Button
-                className="bg-transparent text-danger"
-                disabled={actionPending}
-                onClick={() => onAction({ kind: 'accept-defeat' })}
-              >
-                Accept defeat
-              </Button>
-            )}
-            {!interaction.canAcceptDefeat && (
-              <Button
-                disabled={
-                  actionPending ||
-                  (interaction.requiredDamage > 0 &&
-                    (!selectedCardIds.length || selectedDamage < interaction.requiredDamage))
-                }
-                onClick={() =>
-                  onAction({
-                    kind: 'discard-for-damage',
-                    cardIds: interaction.requiredDamage === 0 ? [] : selectedCardIds,
-                  })
-                }
-              >
-                {interaction.requiredDamage === 0 ? (
-                  'Continue turn'
-                ) : (
-                  <>
-                    <span className="lg:hidden">Discard</span>
-                    <span className="hidden lg:inline">Discard selected cards</span>
-                  </>
-                )}
-              </Button>
-            )}
-          </div>
-        </div>
-      );
-    case 'waiting':
-      return (
-        <p data-verify="decision">Waiting for {playerLabelForId(players, currentPlayerId)}.</p>
-      );
-    case 'choose-next-player':
-      return (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p data-verify="decision">Choose the next player.</p>
-          <div className="flex flex-wrap gap-2">
-            {interaction.eligiblePlayerIds.map((playerId) => (
-              <Button
-                key={playerId}
-                disabled={actionPending}
-                onClick={() => onAction({ kind: 'choose-next-player', targetPlayerId: playerId })}
-              >
-                {playerLabelForId(players, playerId)}
-                {playerId === viewerId ? ' (You)' : ''}
-              </Button>
-            ))}
-          </div>
-        </div>
-      );
-  }
 }

@@ -1,6 +1,6 @@
 # Zonda progress
 
-**Next: Step 07 - Hand and turn surfaces.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
+**Next: Step 08 - Overlay, decision and results presentation.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
 
 Update this pointer and the table at the end of each session. A blocked or partially verified step stays open. Never mark an unobserved behavior as verified.
 
@@ -13,7 +13,7 @@ Update this pointer and the table at the end of each session. A blocked or parti
 | 04 | Home, invitations and AI settings | Complete |
 | 05 | Lobby | Complete |
 | 06 | Table, enemy and battlefield | Complete |
-| 07 | Hand and turn surfaces | Pending |
+| 07 | Hand and turn surfaces | Complete |
 | 08 | Overlay, decision and results presentation | Pending |
 | 09 | Visual checkpoint before UX | Pending |
 | 10 | Private planning and selection reconciliation | Pending |
@@ -88,6 +88,13 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - Compared normalized Board and Desktop in `../zonda-evidence/step-06/{board,desktop}.png` against `solo.png`, `play.png`, `team.png`, `jester.png`, `active.png` (390x844), `short.png` (320x568), `wide.png` (1440x900), 1x. Header, stacks, portrait and play heading close to reference; stats a few px higher, suit lighter, one group centered, legacy actions lower. Desktop centered. No reduced-motion emulation available. Short screens scroll.
 - VERIFIED by the owner: two-row wrapping, seven plays totaling 12 cards and overflow scrolling all worked as expected.
 - Next: Step 07. Open the Turn and Board references and inspect the hand, decision controls, selection logic and presentation timelines.
+
+### 07 - Hand and turn surfaces | Complete
+
+- Started clean at `edf2bfb`. Changed `apps/web/src/game/{PlayingScreen.tsx,cards/PlayingCard.tsx,table/{GameTable.tsx,DecisionArea.tsx,PlayerHand.tsx,table.types.ts}}`. Responsive fan, pressed lift and keyboard outline, current stats, damage coverage, Clear, named waiting state and stable action slots. No new tests or server changes.
+- VERIFIED: `pnpm check` and `git diff --check` passed. Live solo: 8 cards, selected 9 diamonds, Tab and Enter played it, health 20 to 11, Tavern 32 to 31 and hand back to 8. Defense disabled at 8/10, Shift+Tab and Space raised adjacent cards to 18/10, Clear reset to zero, discarded 10 hearts and returned to attack with 7. Separate keyboard selection paired animal hearts and 8 spades. Human co-op via HTTP hosts and browser guest: 7/6/5 cards at 2/3/4 seats. Reopening the app restored Luz's turn and 7 cards. No console errors observed. Browsers stopped.
+- Compared Turn Attack, Defend and Wait at 390x844 1x: `../zonda-evidence/step-07/compare.png` (reference above live), `attack.png`, `defense.png`, `wait.png`, `focus.png`, `solo.png`, `three.png`, `four.png`. Action y770, aligned fan and headings, coverage bar a few px lower. Live unavailable cards remain gray, no solo Yield, current values not forecasts (11), public plays not discard history (13), waiting selection deferred (10). `wide.png` centered at 1440x900. `short.png` 320x568 scrolled to actions, eight indices exposed, no horizontal overflow. `zoom.png` 720x450 DPR 2 (200% layout equivalent), focused Play bottom 437.5. Settled frames; native zoom and reduced motion emulation not available. Did not force rejection, disconnection mid-command, AI pause or defeat.
+- Next: Step 08 only. Open Reference, Controls, Decisions and Results and inspect existing overlay and game-over flows.
 
 ## Entry template for subsequent sessions
 

@@ -17,7 +17,7 @@ function artwork(card?: Card) {
 }
 
 const sizes: Record<CardVariant, string> = {
-  hand: 'w-[var(--hand-card-width,clamp(4.5rem,19vw,6.5rem))] shrink-0 lg:w-[clamp(4rem,6.4vw,5.5rem)]',
+  hand: 'w-[var(--hand-card-width,72px)] shrink-0',
   enemy: 'w-[clamp(80px,min(27vw,13dvh),104px)]',
   played: 'w-(--play-width) shrink-0 not-last:mr-(--overlap) not-last:[--inset:var(--covered)]',
   pile: 'w-[var(--pile-card-width,36px)]',
@@ -81,11 +81,11 @@ export function PlayingCard({
     sizes[variant],
     cardStates[state],
     variant === 'hand' &&
-      'transition-[translate,box-shadow,filter] duration-150 motion-reduce:transition-none',
+      'transition-[translate,box-shadow,filter] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
     onToggle &&
       !disabled &&
       !unavailableReason &&
-      `cursor-pointer hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card-selected ${selected ? '' : 'hover:-translate-y-1'}`,
+      `cursor-pointer hover:shadow-xl ${selected ? '' : 'hover:-translate-y-1'}`,
     disabled && cardStates.pending,
   ]
     .filter(Boolean)
