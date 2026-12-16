@@ -68,7 +68,6 @@ export function useGameSession() {
     const identity = readSavedSession();
     return identity ? { status: 'restoring' as const, identity } : { status: 'idle' as const };
   });
-  const restoreInFlight = useRef(false);
   const entryInFlight = useRef(false);
   const playingInFlight = useRef(false);
   const latestAgentStatusRequestId = useRef(0);
@@ -82,13 +81,16 @@ export function useGameSession() {
   const restoring = state.status === 'restoring';
   const restoreIdentity = restoring ? state.identity : null;
   useEffect(() => {
-    if (!restoreIdentity || restoreInFlight.current) {
+    if (!restoreIdentity) {
       return;
     }
-    restoreInFlight.current = true;
+    let active = true;
     const identity = restoreIdentity;
     void getGame(identity.gameId, identity.playerToken)
       .then((response) => {
+        if (!active) {
+          return;
+        }
         dispatch({
           type: 'restored',
           identity: { ...identity, playerId: response.playerId },
@@ -97,6 +99,9 @@ export function useGameSession() {
         });
       })
       .catch((error: unknown) => {
+        if (!active) {
+          return;
+        }
         if (
           error instanceof ApiClientError &&
           ((error.status === 401 && error.code === 'invalid-credential') ||
@@ -116,10 +121,10 @@ export function useGameSession() {
           identity,
           message: errorMessage(error, 'Could not restore your game'),
         });
-      })
-      .finally(() => {
-        restoreInFlight.current = false;
       });
+    return () => {
+      active = false;
+    };
   }, [restoreIdentity]);
 
   const gameId = state.status === 'lobby' || state.status === 'playing' ? state.gameId : undefined;
