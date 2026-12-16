@@ -19,7 +19,6 @@ export function PlayingScreen({
   operation,
   actionError,
   onAction,
-  onNewGame,
   onReturnHome,
   isHost,
   agentStatus,
@@ -36,7 +35,6 @@ export function PlayingScreen({
   operation: 'idle' | 'submitting';
   actionError: string | null;
   onAction: (command: PlayerCommand) => Promise<'accepted' | 'not-accepted'>;
-  onNewGame: () => void;
   onReturnHome: () => void;
   isHost: boolean;
   agentStatus: AgentStatus | null;
@@ -129,7 +127,6 @@ export function PlayingScreen({
         onToggleCard={toggleCard}
         onClearSelection={() => setSelection({ viewVersion, ids: [] })}
         onAction={submit}
-        onNewGame={onNewGame}
         onReturnHome={onReturnHome}
         actionPending={actionPending}
         actionsDisabled={actionsDisabled}

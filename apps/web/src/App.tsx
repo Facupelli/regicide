@@ -146,7 +146,6 @@ function App() {
         operation={screen.operation}
         actionError={screen.actionError}
         onAction={session.submit}
-        onNewGame={session.returnHome}
         onReturnHome={session.returnHome}
         isHost={screen.isHost}
         agentStatus={session.agentStatus}

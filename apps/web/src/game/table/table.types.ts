@@ -6,7 +6,6 @@ export type TableProps = {
   onClearSelection: () => void;
   onToggleCard: (cardId: string) => void;
   onAction: (command: PlayerCommand) => void;
-  onNewGame: () => void;
   onReturnHome: () => void;
   actionPending: boolean;
   actionsDisabled: boolean;

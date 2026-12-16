@@ -1,6 +1,6 @@
 # Zonda progress
 
-**Next: Step 08 - Overlay, decision and results presentation.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
+**Next: Step 09 - Visual checkpoint before UX.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
 
 Update this pointer and the table at the end of each session. A blocked or partially verified step stays open. Never mark an unobserved behavior as verified.
 
@@ -14,7 +14,7 @@ Update this pointer and the table at the end of each session. A blocked or parti
 | 05 | Lobby | Complete |
 | 06 | Table, enemy and battlefield | Complete |
 | 07 | Hand and turn surfaces | Complete |
-| 08 | Overlay, decision and results presentation | Pending |
+| 08 | Overlay, decision and results presentation | Complete |
 | 09 | Visual checkpoint before UX | Pending |
 | 10 | Private planning and selection reconciliation | Pending |
 | 11 | Accurate forecasts and safe decisions | Pending |
@@ -95,6 +95,15 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - VERIFIED: `pnpm check` and `git diff --check` passed. Live solo: 8 cards, selected 9 diamonds, Tab and Enter played it, health 20 to 11, Tavern 32 to 31 and hand back to 8. Defense disabled at 8/10, Shift+Tab and Space raised adjacent cards to 18/10, Clear reset to zero, discarded 10 hearts and returned to attack with 7. Separate keyboard selection paired animal hearts and 8 spades. Human co-op via HTTP hosts and browser guest: 7/6/5 cards at 2/3/4 seats. Reopening the app restored Luz's turn and 7 cards. No console errors observed. Browsers stopped.
 - Compared Turn Attack, Defend and Wait at 390x844 1x: `../zonda-evidence/step-07/compare.png` (reference above live), `attack.png`, `defense.png`, `wait.png`, `focus.png`, `solo.png`, `three.png`, `four.png`. Action y770, aligned fan and headings, coverage bar a few px lower. Live unavailable cards remain gray, no solo Yield, current values not forecasts (11), public plays not discard history (13), waiting selection deferred (10). `wide.png` centered at 1440x900. `short.png` 320x568 scrolled to actions, eight indices exposed, no horizontal overflow. `zoom.png` 720x450 DPR 2 (200% layout equivalent), focused Play bottom 437.5. Settled frames; native zoom and reduced motion emulation not available. Did not force rejection, disconnection mid-command, AI pause or defeat.
 - Next: Step 08 only. Open Reference, Controls, Decisions and Results and inspect existing overlay and game-over flows.
+
+### 08 - Overlay, decision and results presentation | Complete
+
+- Started clean at `dc6fba4`. Under `apps/web/src/`, updated `App.tsx`, `game/PlayingScreen.tsx`, `game/table/{GameTable,BattleArea,DecisionArea}.tsx` and `table.types.ts`; added `TableSheet.tsx`, `BattleHistory.tsx` and `Results.tsx` in that table directory. Native modal Players and current-enemy History sheets, direct Jester choices with counts, result scenes, live markers and participants/rank. Retained the working Back to home exit; removed duplicate New solo game alias that also returned home. No new tests or server changes.
+- VERIFIED: `pnpm check` and `git diff --check` passed after formatting and lint fixes. Live solo played 10 hearts, saw it in History, discarded three cards, played 3 spades, accepted defeat against Jack of Spades. Saw 0/12, both plays in result History, Back to home returned to entry. Close focused on open, Escape restored trigger, landscape History scrolled 144px with header fixed. Four humans via real HTTP joins: Players showed four counts, Back to game restored menu focus, History showed No plays yet. Desktop dialog x480 width480 at 1440x900. No console errors observed. Browser stopped.
+- Evidence `../zonda-evidence/step-08/`: `refs.png`, `comparison.png` (normalized History and Defeat pairs plus center crops of desktop), `history.png`, `loss.png`, `menu.png`, `team.png`, `team-history.png` at 390x844, `wide.png`, `loss-wide.png`, `team-wide.png` at 1440x900, `team-short.png` 320x568 and `short.png` 844x390. 1x settled frames, no reduced motion emulation. History sheet top within 4px, larger close target. Defeat title, moon and markers close; solo instead of co-op, no invented final-hit details, single exit lower than reference primary.
+- Deferred frames: Reference Card inspection and Controls Game settings need triggers/preferences (12); Controls Confirm yield and Decisions Yield need prompts (11); Decisions Jester selection/confirmation remains 11. Reference Battle history Full game, actor/effect details, winning history, outcome detail, fresh solo and room continuity need 13. Win snapshot has no battle.
+- VERIFIED by the owner: multiplayer Jester choices, victory including awarded rank, co-op defeat and participant layout. The owner approved Step 08.
+- Next: Step 09 only. Review all nine boards and the viewport matrix against the evidence from Steps 02-08. Stop before UX.
 
 ## Entry template for subsequent sessions
 
