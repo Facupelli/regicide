@@ -1,0 +1,33 @@
+export type Center = Readonly<{ centerX: number; centerY: number }>;
+export type CardGeometry = Center & Readonly<{ width: number; height: number; rotation: number }>;
+export type Anchor = { element: HTMLElement; rotation: number };
+
+export function measureAnchor(anchor: Anchor | undefined): CardGeometry | null {
+  if (!anchor) {
+    return null;
+  }
+  const { element, rotation } = anchor;
+  const bounds = element.getBoundingClientRect();
+  if (
+    !bounds.width ||
+    !bounds.height ||
+    bounds.right <= 0 ||
+    bounds.bottom <= 0 ||
+    bounds.left >= window.innerWidth ||
+    bounds.top >= window.innerHeight
+  ) {
+    return null;
+  }
+  const style = getComputedStyle(element);
+  return {
+    centerX: bounds.left + bounds.width / 2,
+    centerY: bounds.top + bounds.height / 2,
+    width: parseFloat(style.width) || element.offsetWidth,
+    height: parseFloat(style.height) || element.offsetHeight,
+    rotation,
+  };
+}
+
+export function centeredAt(card: CardGeometry | null, point: Center | null): CardGeometry | null {
+  return card && point ? { ...card, centerX: point.centerX, centerY: point.centerY } : null;
+}

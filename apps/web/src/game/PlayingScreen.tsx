@@ -93,6 +93,10 @@ export function PlayingScreen({
     }
   }
 
+  const reconcile =
+    view.status === 'active' && view.interaction.kind !== 'waiting'
+      ? cancelPresentations
+      : undefined;
   const syncMessage = getSyncMessage(sync);
   const phase = getPhase(view);
   const turn = getTurn(view);
@@ -100,6 +104,9 @@ export function PlayingScreen({
   return (
     <main
       className="flex h-full flex-col justify-center-safe font-sans"
+      onPointerDownCapture={reconcile}
+      onKeyDownCapture={reconcile}
+      onClickCapture={reconcile}
       data-verify="game"
       data-phase={phase}
       data-turn={turn}

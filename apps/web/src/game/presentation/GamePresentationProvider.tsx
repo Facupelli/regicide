@@ -1,458 +1,147 @@
-import type { CardsPlayedEvent, GameEvent, GameView } from '@regicide/protocol';
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { usePreferences } from '../preferences-context.ts';
-import { CardsDiscardedForDamagePresentation } from './animations/CardsDiscardedForDamagePresentation.tsx';
-import { CardsPlayedPresentation } from './animations/CardsPlayedPresentation.tsx';
-import { DiamondCardsDrawnPresentation } from './animations/DiamondCardsDrawnPresentation.tsx';
-import { EnemyDefeatSequencePresentation } from './animations/EnemyDefeatSequencePresentation.tsx';
-import { HeartsRecoveryPresentation } from './animations/HeartsRecoveryPresentation.tsx';
-import { GamePresentationContext } from './GamePresentationContext.ts';
-import { preparePileEntries, type DisplayCounts, type PileQueueEntry } from './pile-display.ts';
+import { AnimationOverlay } from './AnimationOverlay.tsx';
 import {
-  gamePresentationAnchor,
-  isVisibleRect,
-  snapshotRect,
-  type GamePresentationAnchorKey,
-  type PreparedCardsPlayed,
-  type PreparedDiamondCardsDrawn,
-  type PreparedGamePresentation,
-  type PreparedHeartsRecovery,
-  type RectSnapshot,
-} from './game-presentation.types.ts';
+  GamePresentationContext,
+  type GamePresentationContextValue,
+} from './GamePresentationContext.ts';
+import { measureAnchor, type Anchor } from './card-geometry.ts';
+import type { GamePresentationAnchorKey } from './game-presentation.types.ts';
+import { prepare } from './prepare.ts';
+import { prepareEntries, type PresentationEntry } from './presentation-state.ts';
 
-type QueueState = {
-  active: PileQueueEntry | null;
-  pending: PileQueueEntry[];
-  displayed: DisplayCounts | null;
-  nextMilestone: number;
-};
-
-const emptyQueue: QueueState = { active: null, pending: [], displayed: null, nextMilestone: 0 };
-const MAX_PENDING_PRESENTATIONS = 3;
+type Queue = { entries: readonly PresentationEntry[]; step: number };
+const empty: Queue = { entries: [], step: 0 };
 
 export function GamePresentationProvider({ children }: { children: ReactNode }) {
   const { reduced, systemReduced } = usePreferences();
   const skipMotion = reduced.enabled || systemReduced;
-  const anchors = useRef(new Map<GamePresentationAnchorKey, HTMLElement>());
-  // Scope only the animation queue, not game or connection state.
-  const sessionKey = useRef<string | null>(null);
-  const [queue, setQueue] = useState<QueueState>(emptyQueue);
-
-  if (skipMotion && queue.active) {
-    setQueue(emptyQueue);
+  const anchors = useRef(new Map<GamePresentationAnchorKey, Anchor>());
+  const session = useRef<string | null>(null);
+  const [queue, setQueue] = useState(empty);
+  const active = queue.entries[0];
+  if (skipMotion && active) {
+    setQueue(empty);
   }
-
   const registerAnchor = useCallback(
-    (key: GamePresentationAnchorKey, element: HTMLElement | null) => {
+    (key: GamePresentationAnchorKey, element: HTMLElement | null, rotation = 0) => {
       if (element) {
-        anchors.current.set(key, element);
+        anchors.current.set(key, { element, rotation });
       } else {
         anchors.current.delete(key);
       }
     },
     [],
   );
-  const getAnchorRect = useCallback(
-    (key: GamePresentationAnchorKey) => snapshotRect(anchors.current.get(key)),
+  const measure = useCallback(
+    (key: GamePresentationAnchorKey) => measureAnchor(anchors.current.get(key)),
     [],
   );
-
-  const prepare = useCallback(
-    (
-      events: readonly GameEvent[],
-      localPlayerId: string,
-      consecutiveViews: { previous: GameView; incoming: GameView } | null,
-    ): PreparedGamePresentation[] => {
-      const prepared: PreparedGamePresentation[] = [];
-      const visible = (key: GamePresentationAnchorKey) => {
-        const rect = getAnchorRect(key);
-        return isVisibleRect(rect) ? rect : null;
-      };
-      const played = (event: CardsPlayedEvent): PreparedCardsPlayed => {
-        const fallbackBattleTarget = visible(gamePresentationAnchor.battleTarget);
-        const seat = visible(gamePresentationAnchor.player(event.playerId));
-        const remoteSource =
-          seat && fallbackBattleTarget
-            ? {
-                left: seat.left + (seat.width - fallbackBattleTarget.width) / 2,
-                top: seat.top + (seat.height - fallbackBattleTarget.height) / 2,
-                width: fallbackBattleTarget.width,
-                height: fallbackBattleTarget.height,
-              }
-            : null;
-        const remoteCardSource = isVisibleRect(remoteSource) ? remoteSource : null;
-        return {
-          type: 'cardsPlayed',
-          eventId: event.id,
-          playerId: event.playerId,
-          cards: event.cards.map((card) => ({
-            card,
-            source:
-              event.playerId === localPlayerId
-                ? visible(gamePresentationAnchor.card(card.id))
-                : remoteCardSource,
-          })),
-          fallbackBattleTarget,
-        };
-      };
-      for (let index = 0; index < events.length; index++) {
-        const event = events[index];
-        if (!event) {
-          continue;
-        }
-        switch (event.type) {
-          case 'cardsDiscardedForDamage': {
-            const fallbackDestination = visible(gamePresentationAnchor.discard);
-            const seat = visible(gamePresentationAnchor.player(event.playerId));
-            const remoteSource =
-              seat && fallbackDestination
-                ? {
-                    left: seat.left + (seat.width - fallbackDestination.width) / 2,
-                    top: seat.top + (seat.height - fallbackDestination.height) / 2,
-                    width: fallbackDestination.width,
-                    height: fallbackDestination.height,
-                  }
-                : null;
-            prepared.push({
-              type: event.type,
-              eventId: event.id,
-              playerId: event.playerId,
-              cards: event.cards.map((card) => ({
-                card,
-                source:
-                  event.playerId === localPlayerId
-                    ? visible(gamePresentationAnchor.card(card.id))
-                    : remoteSource,
-              })),
-              fallbackDestination,
-            });
-            break;
-          }
-          case 'cardsPlayed': {
-            const play = played(event);
-            let nextIndex = index + 1;
-            const possibleHeart = events[nextIndex];
-            const heartEvent = possibleHeart?.type === 'heartsRecovered' ? possibleHeart : null;
-            if (heartEvent) {
-              nextIndex++;
-            }
-            const heartsRecovery: PreparedHeartsRecovery | null = heartEvent
-              ? {
-                  type: 'heartsRecovery',
-                  eventId: heartEvent.id,
-                  recoveredCount: heartEvent.recoveredCount,
-                  fallbackDiscard: visible(gamePresentationAnchor.discard),
-                  fallbackTavern: visible(gamePresentationAnchor.tavern),
-                }
-              : null;
-            const possibleDraw = events[nextIndex];
-            const drawEvent = possibleDraw?.type === 'diamondCardsDrawn' ? possibleDraw : null;
-            // A draw event belongs to this play even when a revision gap prevents animating it.
-            if (drawEvent) {
-              nextIndex++;
-            }
-            const diamondCardsDrawn: PreparedDiamondCardsDrawn | null =
-              consecutiveViews && drawEvent
-                ? {
-                    type: 'diamondCardsDrawn',
-                    eventId: drawEvent.id,
-                    recipients: drawEvent.recipientIds,
-                    localPlayerId,
-                    fallbackTavern: visible(gamePresentationAnchor.tavern),
-                    fallbackDestinations: Object.fromEntries(
-                      drawEvent.recipientIds.map((playerId) => [
-                        playerId,
-                        visible(
-                          playerId === localPlayerId
-                            ? gamePresentationAnchor.localHand
-                            : gamePresentationAnchor.player(playerId),
-                        ),
-                      ]),
-                    ),
-                  }
-                : null;
-            const next = events[nextIndex];
-            if (next?.type !== 'enemyDefeated' || next.playerId !== event.playerId) {
-              prepared.push(play);
-              if (heartsRecovery) {
-                prepared.push(heartsRecovery);
-              }
-              if (diamondCardsDrawn) {
-                prepared.push(diamondCardsDrawn);
-              }
-              index = nextIndex - 1;
-              break;
-            }
-            index = nextIndex;
-            const playedIds = new Set(event.cards.map((card) => card.id));
-            prepared.push({
-              type: 'enemyDefeatSequence',
-              eventId: event.id,
-              defeatEventId: next.id,
-              playerId: event.playerId,
-              playedCards: play.cards,
-              battleCards: next.discardedCards.map((card) => ({
-                card,
-                newlyPlayed: playedIds.has(card.id),
-                source: playedIds.has(card.id)
-                  ? null
-                  : visible(gamePresentationAnchor.battleCard(card.id)),
-              })),
-              enemy: {
-                card: next.enemy,
-                source: visible(gamePresentationAnchor.enemy),
-                destination: next.destination,
-              },
-              fallbackBattleTarget: play.fallbackBattleTarget,
-              fallbackDiscard: visible(gamePresentationAnchor.discard),
-              fallbackTavern: visible(gamePresentationAnchor.tavern),
-              heartsRecovery,
-              diamondCardsDrawn,
-            });
-            break;
-          }
-          case 'heartsRecovered':
-          case 'diamondCardsDrawn':
-          case 'enemyDefeated':
-            // These are consumed with their matching cardsPlayed event.
-            break;
-        }
-      }
-      return prepared;
-    },
-    [getAnchorRect],
-  );
-
-  const cancelPresentations = useCallback(() => setQueue(emptyQueue), []);
+  const cancelPresentations = useCallback(() => setQueue(empty), []);
   useEffect(() => {
-    const clearWhenHidden = () => {
-      if (document.visibilityState === 'hidden') {
+    const visibility = () => {
+      if (document.hidden) {
         cancelPresentations();
       }
     };
-    document.addEventListener('visibilitychange', clearWhenHidden);
-    return () => document.removeEventListener('visibilitychange', clearWhenHidden);
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('resize', cancelPresentations);
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('resize', cancelPresentations);
+    };
   }, [cancelPresentations]);
-
   const switchSession = useCallback((key: string | null) => {
-    if (sessionKey.current === key) {
-      return;
+    if (session.current !== key) {
+      session.current = key;
+      setQueue(empty);
     }
-    sessionKey.current = key;
-    setQueue(emptyQueue);
   }, []);
-
-  const presentUpdate = useCallback(
-    (
-      gameId: string,
-      revision: number,
-      events: readonly GameEvent[],
-      localPlayerId: string,
-      commitView: () => void,
-      consecutiveViews: { previous: GameView; incoming: GameView } | null,
-    ) => {
-      if (skipMotion || !consecutiveViews) {
-        flushSync(() => {
-          cancelPresentations();
-          commitView();
-        });
-        return;
-      }
-      const prepared = prepare(events, localPlayerId, consecutiveViews);
+  const presentUpdate = useCallback<GamePresentationContextValue['presentUpdate']>(
+    (gameId, revision, events, localPlayerId, commitView, views) => {
       const entries =
-        sessionKey.current === gameId && document.visibilityState === 'visible'
-          ? preparePileEntries(
+        !skipMotion && views && session.current === gameId && document.visibilityState === 'visible'
+          ? prepareEntries(
               gameId,
               revision,
-              consecutiveViews.previous,
-              consecutiveViews.incoming,
+              views.previous,
+              views.incoming,
               events,
-              prepared,
+              prepare(events, localPlayerId, views.previous, measure),
             )
           : null;
       flushSync(() => {
-        setQueue((current) => {
-          if (!entries?.length) {
-            return emptyQueue;
-          }
-          const pending = [...current.pending, ...entries];
-          if (pending.length > MAX_PENDING_PRESENTATIONS) {
-            return emptyQueue;
-          }
-          if (current.active) {
-            return { ...current, pending };
-          }
-          const [active, ...rest] = pending;
-          return {
-            active: active ?? null,
-            pending: rest,
-            displayed: active?.baseline ?? null,
-            nextMilestone: 0,
-          };
-        });
+        setQueue(entries?.length ? { entries, step: 0 } : empty);
         commitView();
       });
     },
-    [prepare, skipMotion, cancelPresentations],
+    [measure, skipMotion],
   );
-
-  const onMilestone = useCallback((entry: PileQueueEntry, key: string) => {
-    if (sessionKey.current !== entry.gameId) {
-      return;
-    }
+  const onArrival = useCallback((entry: PresentationEntry, key: string) => {
     setQueue((current) => {
-      if (current.active !== entry) {
+      if (current.entries[0] !== entry) {
         return current;
       }
-      const milestone = entry.milestones[current.nextMilestone];
-      if (milestone?.key !== key) {
-        return entry.milestones.slice(current.nextMilestone + 1).some((later) => later.key === key)
-          ? emptyQueue
-          : current;
-      }
-      return { ...current, displayed: milestone.counts, nextMilestone: current.nextMilestone + 1 };
-    });
-  }, []);
-
-  const onComplete = useCallback((completed: PileQueueEntry) => {
-    if (sessionKey.current !== completed.gameId) {
-      return;
-    }
-    setQueue((current) => {
-      if (current.active !== completed) {
+      const index = entry.milestones.findIndex((m) => m.key === key);
+      if (index < current.step) {
         return current;
       }
-      const [active, ...pending] = current.pending;
-      return active
-        ? { active, pending, displayed: active.baseline, nextMilestone: 0 }
-        : emptyQueue;
+      return { ...current, step: index + 1 };
     });
   }, []);
-
-  const onCancelled = useCallback((entry: PileQueueEntry) => {
-    if (sessionKey.current !== entry.gameId) {
-      return;
-    }
-    setQueue((current) => (current.active === entry ? emptyQueue : current));
+  const onComplete = useCallback((entry: PresentationEntry) => {
+    setQueue((current) =>
+      current.entries[0] === entry ? { entries: current.entries.slice(1), step: 0 } : current,
+    );
   }, []);
-
-  const value = useMemo(
-    () => ({
+  const onCancel = useCallback((entry: PresentationEntry) => {
+    setQueue((current) => (current.entries[0] === entry ? empty : current));
+  }, []);
+  const value = useMemo<GamePresentationContextValue>(() => {
+    const milestone = active?.milestones[queue.step - 1];
+    const counts = milestone?.counts ?? active?.baseline ?? null;
+    const hiddenBattleCards = new Set<string>();
+    let displayedEnemy: GamePresentationContextValue['displayedEnemy'] = null;
+    if (active?.presentation.type === 'cardsPlayed') {
+      for (const { card } of active.presentation.cards.slice(queue.step)) {
+        hiddenBattleCards.add(card.id);
+      }
+      if (hiddenBattleCards.size) {
+        displayedEnemy = active.previousBattle;
+      }
+    }
+    if (active?.presentation.type === 'enemyDefeatSequence') {
+      displayedEnemy = active.milestones.slice(0, queue.step).some((m) => m.key === 'departure')
+        ? 'departed'
+        : active.previousBattle;
+    }
+    return {
       registerAnchor,
-      displayedPiles: queue.displayed,
-      displayedHandCounts: queue.displayed?.handCounts ?? null,
+      displayedPiles: counts,
+      displayedHandCounts: counts?.handCounts ?? null,
+      hiddenBattleCards,
+      displayedEnemy,
       presentUpdate,
       switchSession,
       cancelPresentations,
-    }),
-    [registerAnchor, queue.displayed, presentUpdate, switchSession, cancelPresentations],
-  );
-
+    };
+  }, [active, queue.step, registerAnchor, presentUpdate, switchSession, cancelPresentations]);
   return (
     <GamePresentationContext value={value}>
       {children}
-      {queue.active &&
+      {active &&
         createPortal(
-          <GamePresentationOverlay
-            key={`${queue.active.gameId}:${queue.active.revision}:${queue.active.presentation.eventId}:${queue.active.presentation.type}`}
-            entry={queue.active}
-            getAnchorRect={getAnchorRect}
-            onMilestone={onMilestone}
+          <AnimationOverlay
+            key={`${active.gameId}:${active.revision}:${active.presentation.eventId}`}
+            entry={active}
+            measure={measure}
+            onArrival={onArrival}
             onComplete={onComplete}
-            onCancelled={onCancelled}
+            onCancel={onCancel}
           />,
           document.body,
         )}
     </GamePresentationContext>
   );
 }
-
-type GetAnchorRect = (key: GamePresentationAnchorKey) => RectSnapshot | null;
-
-const GamePresentationOverlay = memo(function GamePresentationOverlay({
-  entry,
-  getAnchorRect,
-  onMilestone,
-  onComplete,
-  onCancelled,
-}: {
-  entry: PileQueueEntry;
-  getAnchorRect: GetAnchorRect;
-  onMilestone: (entry: PileQueueEntry, key: string) => void;
-  onComplete: (entry: PileQueueEntry) => void;
-  onCancelled: (entry: PileQueueEntry) => void;
-}) {
-  const presentation = entry.presentation;
-  const [mounted, setMounted] = useState(false);
-  const measure = useCallback((element: HTMLDivElement | null) => {
-    if (element) {
-      setMounted(true);
-    }
-  }, []);
-  const complete = () => onComplete(entry);
-  const cancel = () => onCancelled(entry);
-  const arrived = (key: string) => onMilestone(entry, key);
-
-  return (
-    <div ref={measure} className="pointer-events-none fixed inset-0 z-100 overflow-visible">
-      {mounted &&
-        (() => {
-          switch (presentation.type) {
-            case 'cardsDiscardedForDamage':
-              return (
-                <CardsDiscardedForDamagePresentation
-                  presentation={presentation}
-                  destination={
-                    getAnchorRect(gamePresentationAnchor.discard) ??
-                    presentation.fallbackDestination
-                  }
-                  onArrival={arrived}
-                  onComplete={complete}
-                  onCancelled={cancel}
-                />
-              );
-            case 'diamondCardsDrawn':
-              return (
-                <DiamondCardsDrawnPresentation
-                  presentation={presentation}
-                  getAnchorRect={getAnchorRect}
-                  onArrival={arrived}
-                  onComplete={complete}
-                  onCancelled={cancel}
-                />
-              );
-            case 'heartsRecovery':
-              return (
-                <HeartsRecoveryPresentation
-                  presentation={presentation}
-                  getAnchorRect={getAnchorRect}
-                  onArrival={arrived}
-                  onComplete={complete}
-                  onCancelled={cancel}
-                />
-              );
-            case 'cardsPlayed':
-              return (
-                <CardsPlayedPresentation
-                  presentation={presentation}
-                  getAnchorRect={getAnchorRect}
-                  onComplete={complete}
-                  onCancelled={cancel}
-                />
-              );
-            case 'enemyDefeatSequence':
-              return (
-                <EnemyDefeatSequencePresentation
-                  presentation={presentation}
-                  getAnchorRect={getAnchorRect}
-                  onArrival={arrived}
-                  onComplete={complete}
-                  onCancelled={cancel}
-                />
-              );
-          }
-        })()}
-    </div>
-  );
-});

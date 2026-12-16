@@ -12,7 +12,7 @@ export function BattleArea({
   history,
   view,
 }: { battle: BattleView | undefined } & Pick<TableProps, 'history' | 'view'>) {
-  const { registerAnchor } = useGamePresentation();
+  const { registerAnchor, hiddenBattleCards } = useGamePresentation();
   const field = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const groups =
@@ -52,7 +52,8 @@ export function BattleArea({
     >
       <div
         aria-hidden="true"
-        className="invisible absolute top-1/2 left-1/2 aspect-2/3 w-[60px] -translate-x-1/2 -translate-y-1/2"
+        className="invisible absolute top-1/2 left-1/2 aspect-2/3 -translate-x-1/2 -translate-y-1/2"
+        style={{ width: cardWidth }}
         ref={(element) => registerAnchor(gamePresentationAnchor.battleTarget, element)}
       />
       <div className="flex h-[clamp(34px,6dvh,44px)] shrink-0 items-center justify-between px-1 text-[15px] font-bold">
@@ -82,8 +83,13 @@ export function BattleArea({
                 key={card.id}
                 card={card}
                 variant="played"
+                invisible={hiddenBattleCards.has(card.id)}
                 elementRef={(element) =>
-                  registerAnchor(gamePresentationAnchor.battleCard(card.id), element)
+                  registerAnchor(
+                    gamePresentationAnchor.battleCard(card.id),
+                    element,
+                    index % 2 ? 2 : -2,
+                  )
                 }
               />
             ))}

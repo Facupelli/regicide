@@ -21,13 +21,15 @@ function Change({ current }: { current: number }) {
 }
 
 export function EnemyArea({
-  battle,
-  forecast,
+  battle: currentBattle,
+  forecast: currentForecast,
 }: {
   battle: BattleView;
   forecast: ReturnType<typeof previewAttack> | null;
 }) {
-  const { registerAnchor } = useGamePresentation();
+  const { registerAnchor, displayedEnemy } = useGamePresentation();
+  const battle = displayedEnemy && displayedEnemy !== 'departed' ? displayedEnemy : currentBattle;
+  const forecast = displayedEnemy ? null : currentForecast;
   const health = Math.max(0, battle.enemyHealth - battle.damageDealt);
   const remaining = forecast?.remaining ?? health;
   const hit = Math.max(0, battle.enemyAttack - battle.shield);
@@ -37,13 +39,14 @@ export function EnemyArea({
   return (
     <section
       aria-label="Enemy"
+      style={{ visibility: displayedEnemy === 'departed' ? 'hidden' : undefined }}
       className="mx-auto flex w-[90%] max-w-[350px] items-center justify-between gap-3 pl-[4%]"
     >
       <div className="-rotate-4">
         <PlayingCard
           card={battle.enemy}
           variant="enemy"
-          elementRef={(element) => registerAnchor(gamePresentationAnchor.enemy, element)}
+          elementRef={(element) => registerAnchor(gamePresentationAnchor.enemy, element, -4)}
         />
       </div>
       <div className="w-[204px] min-w-0 text-[15px] leading-5 text-muted-foreground [@media(height<700px)]:leading-[17px]">

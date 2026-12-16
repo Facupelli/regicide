@@ -50,7 +50,7 @@ export function PlayerHand({
                 card={card}
                 variant="hand"
                 elementRef={(element) =>
-                  registerAnchor(gamePresentationAnchor.card(card.id), element)
+                  registerAnchor(gamePresentationAnchor.card(card.id), element, position * 9)
                 }
                 selected={selected}
                 unavailableReason={candidate?.kind === 'invalid' ? candidate.reason : undefined}

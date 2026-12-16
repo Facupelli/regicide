@@ -1,17 +1,18 @@
-import type { GameEvent, GameView } from '@regicide/protocol';
+import type { BattleView, GameEvent, GameView } from '@regicide/protocol';
 import type { PreparedGamePresentation } from './game-presentation.types.ts';
 
 export type PileCounts = Readonly<{ discardCount: number; tavernCount: number }>;
 export type DisplayCounts = PileCounts & {
   handCounts: Readonly<Record<string, number>> | null;
 };
-export type PileMilestone = Readonly<{ key: string; counts: DisplayCounts }>;
-export type PileQueueEntry = Readonly<{
+type Milestone = Readonly<{ key: string; counts: DisplayCounts }>;
+export type PresentationEntry = Readonly<{
+  previousBattle: BattleView;
   presentation: PreparedGamePresentation;
   gameId: string;
   revision: number;
   baseline: DisplayCounts;
-  milestones: readonly PileMilestone[];
+  milestones: readonly Milestone[];
 }>;
 
 function validatedHandCounts(
@@ -76,16 +77,19 @@ export function pileCounts(view: GameView): PileCounts {
   return { discardCount: view.discard.cards.length, tavernCount: view.tavern.remainingCards };
 }
 
-export function preparePileEntries(
+export function prepareEntries(
   gameId: string,
   revision: number,
   previous: GameView,
   incoming: GameView,
   events: readonly GameEvent[],
   presentations: readonly PreparedGamePresentation[],
-): PileQueueEntry[] | null {
+): PresentationEntry[] | null {
+  if (previous.status !== 'active' || incoming.status !== 'active') {
+    return null;
+  }
   const consumed = new Set<number>();
-  const entries: PileQueueEntry[] = [];
+  const entries: PresentationEntry[] = [];
   const initialHands = validatedHandCounts(previous, incoming, events);
   if (!initialHands && events.some((event) => event.type === 'diamondCardsDrawn')) {
     return null;
@@ -110,7 +114,7 @@ export function preparePileEntries(
       change(0, 0, presentation.playerId, -presentation.playedCards.length);
     }
     const baseline = counts;
-    const milestones: PileMilestone[] = [];
+    const milestones: Milestone[] = [];
     const add = (
       key: string,
       discardDelta: number,
@@ -124,6 +128,7 @@ export function preparePileEntries(
     switch (presentation.type) {
       case 'cardsPlayed':
         consumed.add(presentation.eventId);
+        presentation.cards.forEach((_, index) => add(`play:${index}`, 0, 0));
         break;
       case 'heartsRecovery':
         consumed.add(presentation.eventId);
@@ -156,6 +161,7 @@ export function preparePileEntries(
             add(`deal:${index}`, 0, -1, id, 1),
           );
         }
+        add('departure', 0, 0);
         add(
           'enemy',
           presentation.enemy.destination === 'discard' ? 1 : 0,
@@ -167,7 +173,14 @@ export function preparePileEntries(
     if (counts.discardCount < 0 || counts.tavernCount < 0) {
       return null;
     }
-    entries.push({ presentation, gameId, revision, baseline, milestones });
+    entries.push({
+      presentation,
+      gameId,
+      revision,
+      baseline,
+      milestones,
+      previousBattle: previous.battle,
+    });
   }
   const authoritative = pileCounts(incoming);
   if (

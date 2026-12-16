@@ -13,7 +13,7 @@ const sizes: Record<CardVariant, string> = {
   pile: 'w-[var(--pile-card-width,36px)]',
 };
 
-function BattlefieldIndex({ card }: { card: Exclude<Card, { kind: 'jester' }> }) {
+export function BattlefieldIndex({ card }: { card: Exclude<Card, { kind: 'jester' }> }) {
   const rank = card.kind === 'animal' ? 'A' : card.rank;
   const mark = typeof rank === 'string' ? rank.charAt(0) : rank;
   const red = card.suit === 'hearts' || card.suit === 'diamonds';
@@ -44,6 +44,7 @@ export function PlayingCard({
   card,
   variant,
   label,
+  invisible = false,
   selected = false,
   unavailableReason,
   disabled = false,
@@ -53,6 +54,7 @@ export function PlayingCard({
   card?: Card;
   variant: CardVariant;
   label?: string;
+  invisible?: boolean;
   selected?: boolean;
   unavailableReason?: string | undefined;
   disabled?: boolean;
@@ -85,6 +87,7 @@ export function PlayingCard({
   const classes = [
     'relative block aspect-2/3 rounded-[7%/5%] shadow-md',
     sizes[variant],
+    invisible && 'invisible',
     cardStates[state],
     variant === 'hand' &&
       'transition-[translate,box-shadow,filter] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',

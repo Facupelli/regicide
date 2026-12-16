@@ -1,4 +1,5 @@
 import type { Card, RoyalCard } from '@regicide/protocol';
+import type { CardGeometry, Center } from './card-geometry.ts';
 
 export type GamePresentationAnchorKey =
   | `card:${string}`
@@ -9,100 +10,55 @@ export type GamePresentationAnchorKey =
   | 'enemy'
   | 'discard'
   | 'tavern';
-
 export const gamePresentationAnchor = {
-  card: (cardId: string): GamePresentationAnchorKey => `card:${cardId}`,
-  player: (playerId: string): GamePresentationAnchorKey => `player:${playerId}`,
-  localHand: 'local-hand' as const,
-  battleCard: (cardId: string): GamePresentationAnchorKey => `battle-card:${cardId}`,
-  battleTarget: 'battle-target' as const,
-  enemy: 'enemy' as const,
-  discard: 'discard' as const,
-  tavern: 'tavern' as const,
-};
+  card: (id: string) => `card:${id}` as const,
+  player: (id: string) => `player:${id}` as const,
+  localHand: 'local-hand',
+  battleCard: (id: string) => `battle-card:${id}` as const,
+  battleTarget: 'battle-target',
+  enemy: 'enemy',
+  discard: 'discard',
+  tavern: 'tavern',
+} as const;
 
-export type RectSnapshot = {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-};
-
-export type PreparedCardsDiscardedForDamage = {
-  type: 'cardsDiscardedForDamage';
+export type Measure = (key: GamePresentationAnchorKey) => CardGeometry | null;
+type Transfer = {
   eventId: number;
   playerId: string;
-  cards: Array<{ card: Card; source: RectSnapshot | null }>;
-  fallbackDestination: RectSnapshot | null;
+  cards: Array<{ card: Card; source: CardGeometry | null }>;
 };
-
+export type PreparedCardsPlayed = Transfer & { type: 'cardsPlayed' };
 export type PreparedHeartsRecovery = {
   type: 'heartsRecovery';
   eventId: number;
   recoveredCount: number;
-  fallbackDiscard: RectSnapshot | null;
-  fallbackTavern: RectSnapshot | null;
 };
-
 export type PreparedDiamondCardsDrawn = {
   type: 'diamondCardsDrawn';
   eventId: number;
   recipients: readonly string[];
   localPlayerId: string;
-  fallbackTavern: RectSnapshot | null;
-  fallbackDestinations: Readonly<Record<string, RectSnapshot | null>>;
+  fallbackDestinations: Readonly<Record<string, Center | null>>;
 };
-
-export type PreparedCardsPlayed = {
-  type: 'cardsPlayed';
-  eventId: number;
-  playerId: string;
-  cards: Array<{ card: Card; source: RectSnapshot | null }>;
-  fallbackBattleTarget: RectSnapshot | null;
-};
-
 export type PreparedEnemyDefeatSequence = {
   type: 'enemyDefeatSequence';
   eventId: number;
   defeatEventId: number;
   playerId: string;
   playedCards: PreparedCardsPlayed['cards'];
-  battleCards: Array<{ card: Card; source: RectSnapshot | null; newlyPlayed: boolean }>;
-  enemy: {
-    card: RoyalCard;
-    source: RectSnapshot | null;
-    destination: 'discard' | 'tavern';
-  };
-  fallbackBattleTarget: RectSnapshot | null;
-  fallbackDiscard: RectSnapshot | null;
-  fallbackTavern: RectSnapshot | null;
+  battleCards: Array<{
+    card: Card;
+    source: CardGeometry | null;
+    newlyPlayed: boolean;
+    covered: boolean;
+  }>;
+  enemy: { card: RoyalCard; source: CardGeometry | null; destination: 'discard' | 'tavern' };
   heartsRecovery: PreparedHeartsRecovery | null;
   diamondCardsDrawn: PreparedDiamondCardsDrawn | null;
 };
-
 export type PreparedGamePresentation =
-  | PreparedCardsDiscardedForDamage
+  | (Transfer & { type: 'cardsDiscardedForDamage' })
   | PreparedCardsPlayed
   | PreparedHeartsRecovery
   | PreparedDiamondCardsDrawn
   | PreparedEnemyDefeatSequence;
-
-export function snapshotRect(element: HTMLElement | undefined): RectSnapshot | null {
-  if (!element) {
-    return null;
-  }
-  const { left, top, width, height } = element.getBoundingClientRect();
-  return { left, top, width, height };
-}
-
-export function isVisibleRect(rect: RectSnapshot | null): rect is RectSnapshot {
-  return (
-    rect !== null &&
-    rect.width > 0 &&
-    rect.height > 0 &&
-    rect.left + rect.width > 0 &&
-    rect.top + rect.height > 0 &&
-    rect.left < window.innerWidth &&
-    rect.top < window.innerHeight
-  );
-}

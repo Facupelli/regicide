@@ -1,10 +1,16 @@
-import type { GameEvent, GameView } from '@regicide/protocol';
+import type { BattleView, GameEvent, GameView } from '@regicide/protocol';
 import { createContext, useContext } from 'react';
 import type { GamePresentationAnchorKey } from './game-presentation.types.ts';
-import type { PileCounts } from './pile-display.ts';
+import type { PileCounts } from './presentation-state.ts';
 
 export type GamePresentationContextValue = {
-  registerAnchor: (key: GamePresentationAnchorKey, element: HTMLElement | null) => void;
+  registerAnchor: (
+    key: GamePresentationAnchorKey,
+    element: HTMLElement | null,
+    rotation?: number,
+  ) => void;
+  hiddenBattleCards: ReadonlySet<string>;
+  displayedEnemy: BattleView | 'departed' | null;
   displayedPiles: PileCounts | null;
   displayedHandCounts: Readonly<Record<string, number>> | null;
   cancelPresentations: () => void;
