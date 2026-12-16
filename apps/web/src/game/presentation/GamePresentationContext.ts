@@ -1,7 +1,7 @@
-import type { BattleView, GameEvent, GameView } from '@regicide/protocol';
+import type { ActiveGameView, BattleView, GameEvent, GameView } from '@regicide/protocol';
 import { createContext, useContext } from 'react';
 import type { GamePresentationAnchorKey } from './game-presentation.types.ts';
-import type { PileCounts } from './presentation-state.ts';
+import type { AttackImpact, PileCounts } from './presentation-state.ts';
 
 export type GamePresentationContextValue = {
   registerAnchor: (
@@ -11,7 +11,9 @@ export type GamePresentationContextValue = {
   ) => void;
   hiddenBattleCards: ReadonlySet<string>;
   hiddenHandCards: ReadonlySet<string>;
-  displayedEnemy: BattleView | 'departed' | null;
+  displayedEnemy: { battle: BattleView; departed: boolean } | null;
+  terminalAttackTable: ActiveGameView | null;
+  attackImpact: { phase: 'flight' | 'impact'; hit: AttackImpact } | null;
   displayedPiles: PileCounts | null;
   damageDiscardInFlight: boolean;
   diamondDealInFlight: boolean;

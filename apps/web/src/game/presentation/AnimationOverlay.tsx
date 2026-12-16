@@ -17,6 +17,7 @@ import { cardSequence } from './timelines/card-sequence.ts';
 export const AnimationOverlay = memo(function AnimationOverlay({
   entry,
   step,
+  holdForImpact,
   measure,
   onArrival,
   onComplete,
@@ -24,6 +25,7 @@ export const AnimationOverlay = memo(function AnimationOverlay({
 }: {
   entry: PresentationEntry;
   step: number;
+  holdForImpact: boolean;
   measure: Measure;
   onArrival: (entry: PresentationEntry, key: string) => void;
   onComplete: (entry: PresentationEntry) => void;
@@ -35,10 +37,10 @@ export const AnimationOverlay = memo(function AnimationOverlay({
   const mounted = useCallback(
     (node: HTMLDivElement | null) => {
       if (node) {
-        setPlan(cardSequence(entry.presentation, measure));
+        setPlan(cardSequence(entry.presentation, measure, entry.impact?.arrival, holdForImpact));
       }
     },
-    [entry, measure],
+    [entry, measure, holdForImpact],
   );
   useLayoutEffect(() => {
     if (!plan) {

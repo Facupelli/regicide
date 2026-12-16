@@ -1,6 +1,7 @@
 import { previewAttack } from '@regicide/game-engine';
 import { evaluatePlaySelection } from '../interaction/selection.ts';
 import { usePreferences } from '../preferences-context.ts';
+import { useGamePresentation } from '../presentation/GamePresentationContext.ts';
 import { TurnNotice } from './sheet-context.ts';
 import { Inspection } from '../cards/Inspection.tsx';
 import { GameSettings } from './GameSettings.tsx';
@@ -15,7 +16,8 @@ import type { TableProps } from './table.types.ts';
 import './table.css';
 
 export function GameTable(props: TableProps) {
-  const { view } = props;
+  const { terminalAttackTable } = useGamePresentation();
+  const view = terminalAttackTable ?? props.view;
   const { previews } = usePreferences();
   if (view.status === 'game-over') {
     return (

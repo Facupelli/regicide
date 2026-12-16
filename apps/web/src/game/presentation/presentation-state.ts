@@ -1,10 +1,10 @@
-import type { BattleView, GameEvent, GameView } from '@regicide/protocol';
+import type { ActiveGameView, BattleView, GameEvent, GameView } from '@regicide/protocol';
 import type {
   PreparedDiamondCardsDrawn,
   PreparedGamePresentation,
   PreparedHeartsRecovery,
 } from './game-presentation.types.ts';
-import { dealTiming, recoveryMilestone } from './motion.ts';
+import { dealTiming, playArrival, recoveryMilestone } from './motion.ts';
 
 export type PileCounts = Readonly<{ discardCount: number; tavernCount: number }>;
 export type DisplayCounts = PileCounts & {
@@ -15,7 +15,17 @@ type Milestone = Readonly<{
   counts: DisplayCounts;
   revealHandCards?: readonly string[];
 }>;
+export type AttackImpact = Readonly<{
+  arrival: string;
+  enemyId: string;
+  local: boolean;
+  before: number;
+  after: number;
+}>;
+
 export type PresentationEntry = Readonly<{
+  impact: AttackImpact | null;
+  terminalAttackTable: ActiveGameView | null;
   previousBattle: BattleView;
   presentation: PreparedGamePresentation;
   gameId: string;
@@ -94,9 +104,20 @@ export function prepareEntries(
   events: readonly GameEvent[],
   presentations: readonly PreparedGamePresentation[],
 ): PresentationEntry[] | null {
-  if (previous.status !== 'active' || incoming.status !== 'active') {
+  if (previous.status !== 'active') {
     return null;
   }
+  const terminalAttackTable: ActiveGameView | null =
+    incoming.status === 'game-over'
+      ? {
+          ...incoming,
+          status: 'active',
+          battle: incoming.result === 'loss' ? incoming.battle : previous.battle,
+          interaction: { kind: 'waiting' },
+          currentPlayerId: previous.currentPlayerId,
+          currentDecision: previous.currentDecision,
+        }
+      : null;
   const consumed = new Set<number>();
   const entries: PresentationEntry[] = [];
   const initialHands = validatedHandCounts(previous, incoming, events);
@@ -156,10 +177,35 @@ export function prepareEntries(
         }
       }
     };
+    let impact: AttackImpact | null = null;
+    if (presentation.type === 'cardsPlayed' || presentation.type === 'enemyDefeatSequence') {
+      const cards =
+        presentation.type === 'cardsPlayed' ? presentation.cards : presentation.playedCards;
+      const { enemy, enemyHealth, damageDealt } = previous.battle;
+      const before = Math.max(0, enemyHealth - damageDealt);
+      let after = before;
+      if (presentation.type === 'enemyDefeatSequence' && presentation.enemy.card.id === enemy.id) {
+        after = 0;
+      } else if (
+        (incoming.status === 'active' || incoming.result === 'loss') &&
+        incoming.battle.enemy.id === enemy.id
+      ) {
+        after = Math.max(0, enemyHealth - incoming.battle.damageDealt);
+      }
+      if (before > after && cards.every(({ card }) => card.kind !== 'jester')) {
+        impact = {
+          arrival: playArrival(cards.length - 1),
+          enemyId: enemy.id,
+          local: presentation.playerId === previous.viewer.id,
+          before,
+          after,
+        };
+      }
+    }
     switch (presentation.type) {
       case 'cardsPlayed':
         consumed.add(presentation.eventId);
-        presentation.cards.forEach((_, index) => add(`play:${index}`, 0, 0));
+        presentation.cards.forEach((_, index) => add(playArrival(index), 0, 0));
         break;
       case 'heartsRecovery':
         addRecovery(presentation);
@@ -179,6 +225,9 @@ export function prepareEntries(
       case 'enemyDefeatSequence':
         consumed.add(presentation.eventId);
         consumed.add(presentation.defeatEventId);
+        if (impact) {
+          add(impact.arrival, 0, 0);
+        }
         if (presentation.heartsRecovery) {
           addRecovery(presentation.heartsRecovery);
         }
@@ -198,6 +247,8 @@ export function prepareEntries(
       return null;
     }
     entries.push({
+      impact,
+      terminalAttackTable,
       presentation,
       gameId,
       revision,
@@ -208,6 +259,7 @@ export function prepareEntries(
   }
   const authoritative = pileCounts(incoming);
   if (
+    (terminalAttackTable && !entries[0]?.impact) ||
     events.some((event) => !consumed.has(event.id)) ||
     counts.discardCount !== authoritative.discardCount ||
     counts.tavernCount !== authoritative.tavernCount ||

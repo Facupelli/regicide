@@ -10,10 +10,14 @@ import { measureAnchor, type Anchor } from './card-geometry.ts';
 import type { GamePresentationAnchorKey } from './game-presentation.types.ts';
 import { recoveryMilestone } from './motion.ts';
 import { prepare } from './prepare.ts';
-import { prepareEntries, type PresentationEntry } from './presentation-state.ts';
+import { prepareEntries, type AttackImpact, type PresentationEntry } from './presentation-state.ts';
 
-type Queue = { entries: readonly PresentationEntry[]; step: number };
-const empty: Queue = { entries: [], step: 0 };
+type Queue = {
+  entries: readonly PresentationEntry[];
+  step: number;
+  impact: AttackImpact | null;
+};
+const empty: Queue = { entries: [], step: 0, impact: null };
 
 export function GamePresentationProvider({ children }: { children: ReactNode }) {
   const { reduced, systemReduced } = usePreferences();
@@ -24,7 +28,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
   const [handRedistributionView, setHandRedistributionView] =
     useState<GamePresentationContextValue['handRedistributionView']>(null);
   const active = queue.entries[0];
-  if (skipMotion && active) {
+  if (skipMotion && (active || queue.impact)) {
     setQueue(empty);
   }
   const registerAnchor = useCallback(
@@ -83,7 +87,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
             )
           : null;
       flushSync(() => {
-        setQueue(entries?.length ? { entries, step: 0 } : empty);
+        setQueue(entries?.length ? { entries, step: 0, impact: null } : empty);
         setHandRedistributionView(
           canAnimate && views && !views.reconnecting ? views.incoming : null,
         );
@@ -101,12 +105,22 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
       if (index < current.step) {
         return current;
       }
-      return { ...current, step: index + 1 };
+      return {
+        ...current,
+        step: index + 1,
+        impact:
+          entry.impact &&
+          index >= entry.milestones.findIndex((m) => m.key === entry.impact?.arrival)
+            ? entry.impact
+            : current.impact,
+      };
     });
   }, []);
   const onComplete = useCallback((entry: PresentationEntry) => {
     setQueue((current) =>
-      current.entries[0] === entry ? { entries: current.entries.slice(1), step: 0 } : current,
+      current.entries[0] === entry
+        ? { ...current, entries: current.entries.slice(1), step: 0 }
+        : current,
     );
   }, []);
   const onCancel = useCallback((entry: PresentationEntry) => {
@@ -130,13 +144,20 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
         hiddenBattleCards.add(card.id);
       }
       if (hiddenBattleCards.size) {
-        displayedEnemy = active.previousBattle;
+        displayedEnemy = { battle: active.previousBattle, departed: false };
       }
     }
     if (active?.presentation.type === 'enemyDefeatSequence') {
-      displayedEnemy = active.milestones.slice(0, queue.step).some((m) => m.key === 'departure')
-        ? 'departed'
-        : active.previousBattle;
+      displayedEnemy = {
+        battle: active.previousBattle,
+        departed: active.milestones.slice(0, queue.step).some((m) => m.key === 'departure'),
+      };
+    }
+    let attackImpact: GamePresentationContextValue['attackImpact'] = null;
+    if (queue.impact) {
+      attackImpact = { phase: 'impact', hit: queue.impact };
+    } else if (active?.impact) {
+      attackImpact = { phase: 'flight', hit: active.impact };
     }
     return {
       registerAnchor,
@@ -149,6 +170,8 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
       hiddenBattleCards,
       hiddenHandCards,
       displayedEnemy,
+      terminalAttackTable: active?.terminalAttackTable ?? null,
+      attackImpact,
       presentUpdate,
       switchSession,
       cancelPresentations,
@@ -171,6 +194,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
             key={`${active.gameId}:${active.revision}:${active.presentation.eventId}`}
             entry={active}
             step={queue.step}
+            holdForImpact={active.terminalAttackTable !== null && queue.entries.length === 1}
             measure={measure}
             onArrival={onArrival}
             onComplete={onComplete}

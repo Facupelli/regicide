@@ -25,6 +25,10 @@ export const easing = {
   exit: [0.4, 0, 0.8, 0.5],
 } as const;
 
+export const attackImpactMotion = { pickup: 0.06, reaction: 0.18, health: 0.28 } as const;
+
+export const playArrival = (index: number) => `play:${index}`;
+
 export const recoveryMotion = {
   pickup: 0.08,
   travel: 0.34,

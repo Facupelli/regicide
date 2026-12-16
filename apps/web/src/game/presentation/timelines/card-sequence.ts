@@ -8,7 +8,15 @@ import {
   type PreparedDiamondCardsDrawn,
   type PreparedHeartsRecovery,
 } from '../game-presentation.types.ts';
-import { dealTiming, duration, recoveryMilestone, recoveryMotion, stagger } from '../motion.ts';
+import {
+  attackImpactMotion,
+  dealTiming,
+  duration,
+  playArrival,
+  recoveryMilestone,
+  recoveryMotion,
+  stagger,
+} from '../motion.ts';
 
 type Flight = {
   from: CardGeometry;
@@ -37,7 +45,12 @@ function groupSlot(target: CardGeometry | null, index: number, count: number) {
   );
 }
 
-export function cardSequence(presentation: PreparedGamePresentation, measure: Measure) {
+export function cardSequence(
+  presentation: PreparedGamePresentation,
+  measure: Measure,
+  impactArrival?: string,
+  holdForImpact = false,
+) {
   const flights: Flight[] = [];
   const battlefield: Flight[] = [];
   const arrivals: { key: string; at: number; timing?: 'end' }[] = [];
@@ -146,9 +159,16 @@ export function cardSequence(presentation: PreparedGamePresentation, measure: Me
           landing,
           timing.departure(index),
           timing.arrival(index),
-          `play:${index}`,
+          playArrival(index),
         );
       });
+      if (impactArrival && holdForImpact) {
+        arrivals.push({
+          key: 'results',
+          at: timing.end + attackImpactMotion.health,
+          timing: 'end',
+        });
+      }
       break;
     }
     case 'cardsDiscardedForDamage': {
@@ -185,7 +205,14 @@ export function cardSequence(presentation: PreparedGamePresentation, measure: Me
       playedCards.forEach(({ card, source }, index) => {
         const landing = groupSlot(target, index, playedCards.length) ?? source;
         landings.set(card.id, landing);
-        place(card, source, landing, play.departure(index), play.arrival(index));
+        place(
+          card,
+          source,
+          landing,
+          play.departure(index),
+          play.arrival(index),
+          index === playedCards.length - 1 ? impactArrival : undefined,
+        );
       });
       let cursor = play.end;
       if (heartsRecovery) {
@@ -194,7 +221,10 @@ export function cardSequence(presentation: PreparedGamePresentation, measure: Me
       if (diamondCardsDrawn) {
         cursor = deal(diamondCardsDrawn, cursor);
       }
-      const departure = cursor + (playedCards.length === 1 ? duration.recognition : 0);
+      const departure = Math.max(
+        cursor + (playedCards.length === 1 ? duration.recognition : 0),
+        impactArrival ? play.end + attackImpactMotion.reaction : play.end,
+      );
       const at = departure + duration.defeat;
       arrivals.push({ key: 'departure', at: departure });
       fly(
