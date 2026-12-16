@@ -151,7 +151,11 @@ For every visual step, compare the affected surfaces at 390 x 844 and desktop, p
 
 ## Phase D - Acceptance
 
-### 14 - Final verification and polish
+### 14A - Viewport management and adaptive layout
+
+Bound the safe-area-aware dynamic shell, keep the desktop column, and make the battlefield absorb spare height. Keep metrics and horizontal effects above a stable hand and actions. Preserve grouped plays, latest-play visibility, accessible internal overflow, keyboard access and the existing artwork across screens. Owner limited the first browser pass to 320 x 568 and 1440 x 900. Wait for approval before testing additional sizes.
+
+### 14B - Final verification and polish
 
 Use all of `../zonda/docs/qa.md` and the full visual matrix. Revisit every deferred comparison, record each outcome, and fix in-scope defects. Recheck affected flows after fixes. Do not add tests or introduce new features.
 

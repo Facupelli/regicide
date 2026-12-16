@@ -58,7 +58,7 @@ export function NicknameForm({
       <Button
         type="submit"
         disabled={pending}
-        className={`w-full min-h-[55px] ${onSolo ? 'mt-[33px]' : 'mt-9'}`}
+        className="mt-[clamp(14px,7dvh-25px,33px)] min-h-[55px] w-full"
       >
         {action}
       </Button>

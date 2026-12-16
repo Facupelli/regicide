@@ -14,20 +14,27 @@ export function BattleArea({
 }: { battle: BattleView | undefined } & Pick<TableProps, 'history' | 'view'>) {
   const { registerAnchor } = useGamePresentation();
   const field = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const groups =
     battle?.plays.map((play) => (play.kind === 'attack' ? play.cards : [play.card])) ?? [];
-  const largeWidth = groups.reduce(
-    (total, cards) => total + 60 + 34 * (cards.length - 1) + 14,
-    -14,
+  const gap = 10;
+  // Half a card remains exposed inside each play. Extra rows scroll rather
+  // than squeezing the indices below a readable size.
+  const units = groups.reduce((total, cards) => total + 1 + (cards.length - 1) / 2, 0);
+  const single = Math.min(
+    60,
+    size.height / 1.5,
+    (size.width - gap * (groups.length - 1)) / Math.max(1, units),
   );
-  const compact = largeWidth > width;
+  const cardWidth = Math.floor(
+    single >= 44 ? single : Math.max(34, Math.min(48, (size.height - gap) / 3)),
+  );
   useLayoutEffect(() => {
     const node = field.current!;
     const observer = new ResizeObserver(([entry]) => {
       if (entry) {
-        setWidth(entry.contentRect.width);
-        node.scrollTop = node.scrollHeight;
+        const { width, height } = entry.contentRect;
+        setSize({ width, height });
       }
     });
     observer.observe(node);
@@ -36,10 +43,10 @@ export function BattleArea({
   useLayoutEffect(() => {
     const node = field.current!;
     node.scrollTop = node.scrollHeight;
-  }, [groups.length, width]);
+  }, [groups.length, size]);
   return (
     <section
-      className="relative mx-auto mt-2 w-[92%] max-w-[360px]"
+      className="relative mx-auto flex min-h-0 w-[92%] max-w-[360px] flex-col"
       aria-label="Battle area"
       data-verify="current-play"
     >
@@ -48,7 +55,7 @@ export function BattleArea({
         className="invisible absolute top-1/2 left-1/2 aspect-2/3 w-[60px] -translate-x-1/2 -translate-y-1/2"
         ref={(element) => registerAnchor(gamePresentationAnchor.battleTarget, element)}
       />
-      <div className="flex h-10 items-center justify-between px-1 text-[15px] font-bold">
+      <div className="flex h-[clamp(34px,6dvh,44px)] shrink-0 items-center justify-between px-1 text-[15px] font-bold">
         <h2>
           {groups.length} {groups.length === 1 ? 'play' : 'plays'}
         </h2>
@@ -60,7 +67,8 @@ export function BattleArea({
       </div>
       <div
         ref={field}
-        className={`flex h-[clamp(106px,100dvh-654px,166px)] flex-wrap content-center-safe justify-evenly gap-x-[14px] gap-y-[10px] overflow-y-auto overscroll-contain px-1 py-1.5 ${compact ? '[--covered:23px] [--play-width:48px]' : '[--covered:26px] [--play-width:60px]'} [--overlap:calc(-1*var(--covered))]`}
+        className="flex min-h-0 flex-1 flex-wrap content-center-safe justify-evenly overflow-auto overscroll-contain px-1 py-[3px] [--covered:calc(var(--play-width)/2)] [--overlap:calc(-1*var(--covered))]"
+        style={{ gap, '--play-width': `${cardWidth}px` } as React.CSSProperties}
         aria-label="Accepted plays"
       >
         {groups.map((cards, index) => (

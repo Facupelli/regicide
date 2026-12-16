@@ -45,7 +45,7 @@ export function Inspection({ children }: { children: ReactNode }) {
         {card && (
           <div className="pb-8 pt-3">
             <img
-              className="mx-auto mb-7 w-[142px] rounded-lg shadow-md"
+              className="mx-auto mb-[min(3dvh,28px)] w-[min(24dvh,142px)] rounded-lg shadow-md"
               src={artwork(card)}
               alt=""
             />

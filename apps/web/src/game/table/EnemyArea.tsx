@@ -29,11 +29,11 @@ export function EnemyArea({ battle }: { battle: BattleView | undefined }) {
           elementRef={(element) => registerAnchor(gamePresentationAnchor.enemy, element)}
         />
       </div>
-      <div className="w-[197px] min-w-0 text-[15px] text-muted-foreground">
+      <div className="w-[197px] min-w-0 text-[15px] text-muted-foreground [@media(height<700px)]:leading-[18px] [@media(height<700px)]:[&_strong]:leading-[18px]">
         <h2 className="font-display text-[clamp(19px,6.2vw,24px)] leading-tight font-bold text-foreground">
           <span className="capitalize">{rank}</span> of <span className="capitalize">{suit}</span>
         </h2>
-        <div className="mt-2 flex justify-between">
+        <div className="mt-[min(8px,var(--table-gap))] flex justify-between">
           Health{' '}
           <strong className="text-base text-foreground" data-verify="enemy-health">
             {health} / {battle.enemyHealth}
@@ -45,7 +45,7 @@ export function EnemyArea({ battle }: { battle: BattleView | undefined }) {
             style={{ width: `${(100 * health) / battle.enemyHealth}%` }}
           />
         </div>
-        <div className="mt-3 flex flex-wrap gap-x-8">
+        <div className="mt-(--table-gap) flex flex-wrap gap-x-4 justify-between">
           <span>
             Attack{' '}
             <strong className="ml-1 text-base text-foreground" data-verify="enemy-attack">
@@ -59,7 +59,7 @@ export function EnemyArea({ battle }: { battle: BattleView | undefined }) {
             </strong>
           </span>
         </div>
-        <p className="mt-3 flex items-center gap-2 text-sm text-foreground">
+        <p className="mt-(--table-gap) flex items-center gap-2 text-sm text-foreground">
           <img
             className="w-3 brightness-0 invert-[70%] sepia-[60%] saturate-[1500%] hue-rotate-[325deg]"
             src={`${import.meta.env.BASE_URL}zonda/icons/${suit}.svg`}

@@ -25,13 +25,13 @@ export function InvitationScreen({
     </p>
   );
   return (
-    <main className="min-h-(--screen-height) bg-panel text-card">
+    <main className="flex h-full flex-col overflow-y-auto bg-panel text-card">
       <Wordmark />
-      <section className="px-6 pt-7 pb-8">
+      <section className="px-6 py-[clamp(12px,7dvh-28px,28px)]">
         {onJoin && (
           <>
             <h2 className="text-center text-[32px] leading-10">Join a co-op game</h2>
-            <p className="mt-2 mb-10 text-center text-muted-foreground">
+            <p className="mt-2 mb-[clamp(12px,10dvh-44px,40px)] text-center text-muted-foreground">
               Choose a name for the table.
             </p>
             <NicknameForm

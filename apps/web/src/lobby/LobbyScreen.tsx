@@ -156,9 +156,9 @@ export function LobbyScreen({
   }
 
   return (
-    <main className="flex min-h-(--screen-height) flex-col bg-panel text-card">
+    <main className="flex h-full flex-col overflow-y-auto bg-panel text-card">
       <header className="text-center">
-        <div className="relative aspect-[390/208] max-h-[25dvh] w-full overflow-hidden">
+        <div className="relative aspect-[390/208] max-h-[clamp(72px,50dvh-210px,208px)] w-full overflow-hidden">
           <img
             alt=""
             src={`${import.meta.env.BASE_URL}zonda/scenes/home.webp`}
@@ -169,11 +169,11 @@ export function LobbyScreen({
         <h1 className="text-[34px] leading-[44px]">Game lobby</h1>
         <p className="mt-1 text-[15px] leading-[22px] text-muted-foreground">Co-op · 2–4 players</p>
       </header>
-      <section className="px-6 pt-[clamp(12px,3dvh,25px)]">
+      <section className="flex min-h-32 flex-col px-6 pt-[clamp(12px,3dvh,25px)]">
         <h2 className="flex items-baseline justify-between font-sans text-lg leading-6">
           Players <span className="text-base text-muted-foreground">{view.players.length} / 4</span>
         </h2>
-        <ol className="mt-[17px] grid grid-cols-1 gap-[clamp(8px,calc(10dvh-62px),22px)]">
+        <ol className="mt-3 grid grid-cols-1 overflow-y-auto overscroll-contain gap-[clamp(8px,calc(10dvh-62px),22px)]">
           {seatColors.map((color, index) => {
             const player = view.players[index];
             return (
@@ -225,7 +225,7 @@ export function LobbyScreen({
           })}
         </ol>
       </section>
-      <div className="mt-auto px-6 pt-[clamp(14px,3.44dvh,29px)] pb-[clamp(16px,4dvh,34px)]">
+      <div className="mt-auto shrink-0 px-6 pt-[clamp(14px,3.44dvh,29px)] pb-[clamp(16px,4dvh,34px)]">
         {isHost && (
           <section aria-label="Invitation link">
             <div className="flex flex-wrap gap-3">
@@ -293,7 +293,7 @@ export function LobbyScreen({
         )}
         {isHost && (
           <>
-            <details className="mt-[clamp(8px,2.37dvh,20px)]">
+            <details className="mt-[clamp(8px,2.37dvh,20px)] max-h-[27dvh] overflow-y-auto">
               <summary className="grid min-h-11 cursor-pointer list-none place-items-center rounded-lg font-bold">
                 {agentSetup === 'full' ? 'AI teammates' : '+ Add AI teammate'}
               </summary>
@@ -432,7 +432,10 @@ export function LobbyScreen({
             </Button>
           </div>
         ) : (
-          <div role="status" className="border-t border-white/15 pt-[69px] pb-10 text-center">
+          <div
+            role="status"
+            className="border-t border-white/15 pt-[clamp(20px,20dvh-94px,69px)] pb-[min(4dvh,40px)] text-center"
+          >
             <div
               aria-hidden="true"
               className="mx-auto mb-5 size-1.5 rounded-full bg-[#be714a] shadow-[-12px_0_#ff9058,12px_0_#784b36]"

@@ -1,6 +1,6 @@
 # Zonda progress
 
-**Next: Finish Step 13 verification - public history, outcomes and continuity.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
+**Next: Stand by for owner approval of further 14A viewport checks. Step 13 verification gaps carry forward.** Read [start here](README.md), then [the plan](implementation-plan.md) and [decisions](decisions.md). No previous chat is needed.
 
 Update this pointer and the table at the end of each session. A blocked or partially verified step stays open. Never mark an unobserved behavior as verified.
 
@@ -20,7 +20,8 @@ Update this pointer and the table at the end of each session. A blocked or parti
 | 11 | Accurate forecasts and safe decisions | Complete |
 | 12 | Inspection, rules, preferences and accessibility | Complete |
 | 13 | Public history, outcomes and continuity | In progress |
-| 14 | Final verification and polish | Pending |
+| 14A | Viewport management and adaptive layout | Implemented, two-size pass only |
+| 14B | Final verification and polish | Pending |
 
 ## Session log
 
@@ -156,6 +157,13 @@ Update this pointer and the table at the end of each session. A blocked or parti
 - VERIFIED after owner restart: `pnpm verify:http` (50 requests). CLI links opened playable Zonda tabs. Queen of Clubs 23/30, shield 7, six discards: 6 of Hearts previewed 17 health, 8 incoming, six recovered. Played it; two fours covered 8/8 and enabled Discard 2 cards. `stale-decision`: with Yield open in one Alba tab, playing 10 of Hearts in the other replaced the prompt with co-op defeat. This exercised a terminal update, not a nonterminal prompt change.
 - VERIFIED: `solo-victory` 10 of Clubs produced Gold and 12/12; History retained the King, 20 → 0 and recruitment. `coop-victory` showed Victory in both tabs, ALBA + BRUNO and 12/12. Bruno exited to home while Alba retained Victory. No console errors in checked flows. Browser stopped. `bin/browser newpage` also reported no selected page on plain home despite creating tabs. Documented recovery via pages and selectpage.
 - NOT VERIFIED: remaining positions in the browser, duplicate/late delivery, revision gaps and victory visual comparison. Step 13 remains open. Resume with the visual comparison and outstanding transport coverage; no simulated events.
+
+### 14A - Viewport management and adaptive layout | In progress
+
+- Started clean at `e0b5bbb`. Web only: `apps/web/index.html`, `src/index.css`, entry screens/Wordmark/NicknameForm, LobbyScreen, PlayingScreen, cards/Inspection and PlayingCard, table/GameTable, table.css, ResourceArea, EnemyArea, BattleArea, DecisionArea, PlayerHand and Results. Bounded dynamic shell, native keyboard resize request, internal overflow, responsive grid, grouped card sizing, separate suit effects and results artwork crop. No rules, transport, assets, dependencies or tests changed.
+- VERIFIED: `pnpm check`, `pnpm --filter web build`, `git diff --check`. `../zonda-evidence/step-14a/` holds local screenshots. 320x568 `before.png` had 729px document height; `multi-fixed.png` has eight visible indices, two selected, 20 → 0, overkill, Recover 0 and ×2 damage. Root height 568 and action bottom 562 before and after selection. Deselection showed exact recruitment. `desktop-multi.png` at 1440x900: centered 480px column, root 900 and action bottom 860. Compared with Board/Turn/Desktop: tighter mobile spacing, separate effects row, capped desktop height 860 instead of 844.
+- `history-desktop.png`: 12 cards in seven plays on two rows. `history-mobile.png` exposed unwanted intrinsic height; corrected grid minimum, `history-fixed.png` shows latest row and reachable controls, `history-sheet.png` shows independent history. `defense.png` covered 8/8 with two fours; `jester.png` three eligible choices after playing Jester. `home.png`, `lobby.png`, `waiting.png` cover home, real invitation join, full four-seat guest lobby and waiting with three teammates. Solo Gold 12/12: `victory-desktop.png`, `victory-fixed.png` (reduced title and adjusted short crop after sun overlap). Browser wrapper intermittently timed out and lost sessions; reopened fresh positions. No console errors in checked waiting or final multi-selection flows. Browser stopped.
+- NOT VERIFIED: other dimensions (owner hold), physical keyboard/toolbar/safe-area behavior, increased text, landscape, full visual matrix and normalized overlays, all overflow and dialog paths, defeat after changes, duplicate/late deliveries and revision gaps. Next: await owner direction, then finish deferred comparisons and Step 13 gaps before closing acceptance. No other sizes authorized yet.
 
 ## Entry template for subsequent sessions
 

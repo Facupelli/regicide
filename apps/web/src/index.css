@@ -52,6 +52,12 @@
 }
 
 @layer base {
+  html,
+  body {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
   body {
     color-scheme: dark;
     background: var(--color-background);
@@ -64,7 +70,9 @@
     --screen-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     max-width: 480px;
     margin-inline: auto;
-    min-height: var(--screen-height);
+    height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
     overflow-wrap: anywhere;
   }
 
@@ -93,7 +101,7 @@
 
 @layer components {
   .action {
-    min-height: 54px;
+    min-height: var(--action-height, 54px);
     border: 1px solid transparent;
     border-radius: 12px;
     padding: 8px 12px;

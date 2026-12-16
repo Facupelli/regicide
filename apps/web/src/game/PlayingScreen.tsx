@@ -99,7 +99,7 @@ export function PlayingScreen({
 
   return (
     <main
-      className="flex min-h-(--screen-height) flex-col justify-center font-sans"
+      className="flex h-full flex-col justify-center-safe font-sans"
       data-verify="game"
       data-phase={phase}
       data-turn={turn}

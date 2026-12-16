@@ -18,7 +18,7 @@ export function EntryScreen({
   aiSummary: string | null;
 }) {
   return (
-    <main className="flex min-h-(--screen-height) flex-col bg-panel text-card">
+    <main className="flex h-full flex-col overflow-y-auto bg-panel text-card">
       <Wordmark />
       <div className="px-6 pt-[clamp(16px,calc(50dvh-392px),30px)]">
         <NicknameForm
@@ -38,11 +38,11 @@ export function EntryScreen({
             </p>
           )}
         </NicknameForm>
-        <p className="mt-[30px] mb-6 text-center text-[15px] leading-5 text-muted-foreground">
+        <p className="mt-[clamp(10px,8dvh-36px,30px)] mb-[clamp(10px,6dvh-24px,24px)] text-center text-[15px] leading-5 text-muted-foreground">
           Joining friends? Open their invite link.
         </p>
       </div>
-      <footer className="mx-5 mt-auto border-t border-[#403d37] pt-[18px] pb-[33px] text-center font-bold">
+      <footer className="mx-5 mt-auto border-t border-[#403d37] py-[clamp(6px,6dvh-28px,18px)] text-center font-bold">
         <div className="-mx-5 grid grid-cols-[1fr_1px_1fr] items-center">
           <HowToPlay />
           <span className="h-6 bg-[#625247]" />

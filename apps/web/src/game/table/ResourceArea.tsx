@@ -41,7 +41,7 @@ export function ResourceArea({ view }: Pick<TableProps, 'view'>) {
     ],
   ] as const;
   return (
-    <section aria-label="Game resources" className="flex h-[104px] justify-between px-[11%] pt-3">
+    <section aria-label="Game resources" className="flex justify-between px-[11%] py-(--table-gap)">
       {piles.map(([label, count, anchor]) => (
         <div
           key={label}

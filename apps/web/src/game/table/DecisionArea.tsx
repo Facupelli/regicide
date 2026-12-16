@@ -25,49 +25,65 @@ function Forecast({
     discard: discard.cards.length,
   });
   const effects: [string, string][] = [];
-  if (forecast.defeat === 'exact') {
-    effects.push(['Exact hit', 'Recruit to Tavern']);
-  }
-  if (forecast.defeat === 'overkill') {
-    effects.push(['Overkill', 'To discard']);
-  }
-  const cards = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`;
+  const outcomes = { exact: ['Exact hit', 'Recruit'], overkill: ['Overkill', 'To discard'] };
+  const [label, value] = forecast.defeat
+    ? outcomes[forecast.defeat]
+    : ['Shield', forecast.shield ?? battle.shield];
   if (forecast.recovered !== null) {
-    effects.push(['To Tavern', cards(forecast.recovered)]);
+    effects.push(['hearts', `Recover ${forecast.recovered}`]);
   }
   if (forecast.drawn !== null) {
-    effects.push(['Team draws', cards(forecast.drawn)]);
+    effects.push(['diamonds', `Draw ${forecast.drawn}`]);
   }
-  if (forecast.shield !== null) {
-    effects.push(['Shield', String(forecast.shield)]);
+  if (forecast.defeat && forecast.shield !== null) {
+    effects.push(['spades', `Shield ${forecast.shield}`]);
   }
   if (forecast.doubled) {
-    effects.push(['Clubs', '×2 damage']);
+    effects.push(['clubs', '×2 damage']);
   }
   if (forecast.blocked) {
     effects.push([battle.enemy.suit, 'Blocked']);
   }
   return (
-    <div className="flex justify-between gap-2 text-[13px] leading-4 text-muted-foreground [&_dd]:text-lg [&_dd]:leading-5 [&_dd]:font-bold">
-      <dl>
-        <dt>Enemy health</dt>
-        <dd className="text-foreground">
-          {battle.enemyHealth - battle.damageDealt} → {forecast.remaining}
-        </dd>
-      </dl>
-      <dl>
-        <dt>Incoming hit</dt>
-        <dd className="text-primary">{forecast.incoming}</dd>
-      </dl>
-      <dl className="max-w-[39%]">
-        {effects.map(([label, value]) => (
-          <div key={label}>
-            <dt className="first-letter:uppercase">{label}</dt>
-            <dd className="text-foreground">{value}</dd>
-          </div>
+    <>
+      <div className="forecast">
+        <dl>
+          <dt>Enemy health</dt>
+          <dd className="text-foreground">
+            {battle.enemyHealth - battle.damageDealt} → {forecast.remaining}
+          </dd>
+        </dl>
+        <dl>
+          <dt>Incoming hit</dt>
+          <dd className="text-primary">{forecast.incoming}</dd>
+        </dl>
+        <dl>
+          <dt>{label}</dt>
+          <dd className="text-foreground">
+            {value}
+            {forecast.defeat === 'exact' && <span className="sr-only"> to Tavern</span>}
+          </dd>
+        </dl>
+      </div>
+      <ul className="mt-1 flex flex-wrap gap-x-2 text-[13px] leading-4">
+        {effects.map(([suit, effect]) => (
+          <li key={suit} className="flex items-center gap-1">
+            <img
+              className="w-3 brightness-0 invert-[85%]"
+              src={`${import.meta.env.BASE_URL}zonda/icons/${suit}.svg`}
+              alt={suit}
+            />
+            {suit === 'clubs' && forecast.doubled && effects.length > 3 ? (
+              <span>
+                ×2<span className="sr-only"> damage</span>
+              </span>
+            ) : (
+              effect
+            )}
+          </li>
         ))}
-      </dl>
-    </div>
+      </ul>
+    </>
   );
 }
 
@@ -102,7 +118,7 @@ export function DecisionArea(
         detail = <Forecast view={view} play={selection.play} />;
       } else {
         detail = (
-          <dl className="flex justify-between gap-2 text-[13px] leading-4 text-muted-foreground [&_dd]:text-lg [&_dd]:leading-5 [&_dd]:font-bold [&_dd]:text-foreground">
+          <dl className="forecast [&_dd]:text-foreground">
             <div>
               <dt>Enemy health</dt>
               <dd>
@@ -221,7 +237,7 @@ export function DecisionArea(
         </p>
       );
       actions = (
-        <p className="flex min-h-[54px] items-center justify-center gap-3 font-bold text-muted-foreground">
+        <p className="flex min-h-(--action-height) items-center justify-center gap-3 font-bold text-muted-foreground">
           <span aria-hidden="true" className="tracking-widest text-primary">
             •••
           </span>
@@ -239,7 +255,7 @@ export function DecisionArea(
   }
   return (
     <section
-      className="relative mt-auto px-5 pb-5 [@media(max-height:800px)]:pb-3"
+      className="relative px-[min(5vw,20px)] pb-[clamp(6px,6dvh-30px,20px)]"
       aria-label="Current decision"
       aria-busy={actionPending}
     >
@@ -253,9 +269,12 @@ export function DecisionArea(
           Submitting action...
         </p>
       )}
-      <div data-verify="decision" className="min-h-[69px] text-[15px]">
+      <div
+        data-verify="decision"
+        className="min-h-[88px] max-h-[max(88px,16dvh)] overflow-y-auto text-[15px]"
+      >
         <div className="mb-1 flex items-center justify-between gap-2">
-          <h2 className="font-display text-[23px] leading-7 font-bold wrap-anywhere">{title}</h2>
+          <h2 className="truncate font-display text-[23px] leading-7 font-bold">{title}</h2>
           <span className="shrink-0 text-muted-foreground">{counter}</span>
         </div>
         {detail}

@@ -9,6 +9,8 @@ import { PlayerArea } from './PlayerArea.tsx';
 import { ResourceArea, SoloJesters } from './ResourceArea.tsx';
 import type { TableProps } from './table.types.ts';
 
+import './table.css';
+
 export function GameTable(props: TableProps) {
   const { view } = props;
   if (view.status === 'game-over') {
@@ -31,10 +33,10 @@ export function GameTable(props: TableProps) {
           {notice}
         </span>
         <div
-          className="mx-auto flex min-h-[min(844px,var(--screen-height))] w-full flex-col bg-[radial-gradient(ellipse_at_50%_42%,#423830,#27231f_65%,#161411)] text-foreground"
+          className="game-table mx-auto grid w-full flex-1 bg-[radial-gradient(ellipse_at_50%_42%,#423830,#27231f_65%,#161411)] text-foreground"
           data-verify="other-players"
         >
-          <header className="flex min-h-[60px] items-center border-b border-muted bg-header pr-2 pl-4">
+          <header className="flex min-h-[clamp(46px,7dvh,60px)] items-center border-b border-muted bg-header pr-2 pl-4">
             <PlayerArea view={view} />
             <SoloJesters {...props} />
             <div className="ml-auto shrink-0 text-xl">

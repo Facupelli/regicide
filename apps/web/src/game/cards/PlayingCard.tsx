@@ -8,7 +8,7 @@ type CardVariant = 'hand' | 'enemy' | 'played' | 'pile';
 
 const sizes: Record<CardVariant, string> = {
   hand: 'w-[var(--hand-card-width,72px)] shrink-0',
-  enemy: 'w-[clamp(80px,min(27vw,13dvh),104px)]',
+  enemy: 'w-[clamp(64px,min(27vw,15dvh-21px),104px)]',
   played: 'w-(--play-width) shrink-0 not-last:mr-(--overlap) not-last:[--inset:var(--covered)]',
   pile: 'w-[var(--pile-card-width,36px)]',
 };

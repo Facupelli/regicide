@@ -19,19 +19,21 @@ export function Results({
   // The revealed enemy is no longer in the Castle pile.
   const defeated = won ? ranks.length : ranks.length - view.castle.remainingCards - 1;
   return (
-    <section className="flex min-h-(--screen-height) w-full flex-col bg-[#241f1b] text-center">
+    <section className="flex h-full w-full flex-col overflow-y-auto bg-[#241f1b] text-center">
       <header
-        className={`relative isolate aspect-square w-full pt-6 ${won ? 'text-primary-foreground' : 'text-foreground'}`}
+        className={`relative isolate aspect-square min-h-36 w-full pt-[min(2.7dvh,24px)] ${won ? 'text-primary-foreground' : 'text-foreground'}`}
       >
         <img
           alt=""
           src={`${import.meta.env.BASE_URL}zonda/scenes/${scene}.webp`}
-          className="absolute inset-0 -z-10 size-full mask-b-from-90%"
+          className="absolute inset-0 -z-10 size-full mask-b-from-90% object-cover object-[center_15%]"
         />
         <p className="text-sm font-bold tracking-[0.25em]">ZONDA</p>
-        <h1 className="font-display text-6xl">{won ? 'Victory' : 'Defeat'}</h1>
+        <h1 className="font-display text-[clamp(44px,8dvh,60px)] leading-none">
+          {won ? 'Victory' : 'Defeat'}
+        </h1>
       </header>
-      <div className="flex flex-1 flex-col justify-between gap-5 px-6 pt-6 pb-8">
+      <div className="flex flex-1 flex-col justify-between gap-[clamp(8px,5dvh-20px,20px)] px-6 py-[clamp(10px,6dvh-24px,26px)]">
         <div>
           <p
             className={`text-sm font-bold wrap-anywhere uppercase ${won ? 'text-amber-300' : 'text-sky-200'}`}
@@ -74,7 +76,7 @@ export function Results({
             ))}
           </div>
         </div>
-        <div className="grid gap-4 text-primary">
+        <div className="grid gap-[clamp(4px,5dvh-24px,16px)] text-primary">
           <BattleHistory history={history} view={view} label="Battle history" />
           {solo && <Button onClick={() => onStartSolo(solo.name)}>New solo game</Button>}
           <button className="min-h-11 font-bold text-foreground" onClick={onReturnHome}>
