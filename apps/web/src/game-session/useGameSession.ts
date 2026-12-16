@@ -71,7 +71,7 @@ export function useGameSession() {
   const restoreInFlight = useRef(false);
   const entryInFlight = useRef(false);
   const playingInFlight = useRef(false);
-  const agentStatusRequest = useRef(0);
+  const latestAgentStatusRequestId = useRef(0);
   const presentation = useGamePresentation();
   const [agentInfo, setAgentInfo] = useState<{ gameId: string; status: AgentStatus } | null>(null);
   const [agentStatusError, setAgentStatusError] = useState<{
@@ -133,42 +133,18 @@ export function useGameSession() {
   const hasAgents =
     (state.status === 'lobby' || state.status === 'playing') &&
     state.view.players.some((player) => player.controller === 'agent');
-  const refreshAgentStatus = useCallback(async (id: string, token: string) => {
-    const requestId = ++agentStatusRequest.current;
-    try {
-      const response = await agentStatus(id, token);
-      if (requestId !== agentStatusRequest.current) {
-        return;
-      }
-      setAgentInfo({ gameId: id, status: response.status });
-      setAgentStatusError(null);
-    } catch (error) {
-      if (requestId !== agentStatusRequest.current) {
-        return;
-      }
-      setAgentStatusError({
-        gameId: id,
-        message: errorMessage(error, 'Could not load AI teammate information'),
-      });
-    }
-  }, []);
-
-  const inLobby = state.status === 'lobby';
-  useEffect(() => {
-    if (!inLobby || !gameId || !playerToken || !isHost) {
-      return;
-    }
-    const requestId = ++agentStatusRequest.current;
-    void agentStatus(gameId, playerToken).then(
+  const requestAgentStatus = useCallback((gameId: string, playerToken: string) => {
+    const requestId = ++latestAgentStatusRequestId.current;
+    const completion = agentStatus(gameId, playerToken).then(
       (response) => {
-        if (requestId !== agentStatusRequest.current) {
+        if (requestId !== latestAgentStatusRequestId.current) {
           return;
         }
         setAgentInfo({ gameId, status: response.status });
         setAgentStatusError(null);
       },
       (error: unknown) => {
-        if (requestId !== agentStatusRequest.current) {
+        if (requestId !== latestAgentStatusRequestId.current) {
           return;
         }
         setAgentStatusError({
@@ -177,12 +153,23 @@ export function useGameSession() {
         });
       },
     );
-    return () => {
-      if (requestId === agentStatusRequest.current) {
-        agentStatusRequest.current += 1;
-      }
+    return {
+      completion,
+      invalidate: () => {
+        if (requestId === latestAgentStatusRequestId.current) {
+          latestAgentStatusRequestId.current += 1;
+        }
+      },
     };
-  }, [inLobby, gameId, playerToken, isHost]);
+  }, []);
+
+  const inLobby = state.status === 'lobby';
+  useEffect(() => {
+    if (!inLobby || !gameId || !playerToken || !isHost) {
+      return;
+    }
+    return requestAgentStatus(gameId, playerToken).invalidate;
+  }, [inLobby, gameId, playerToken, isHost, requestAgentStatus]);
 
   const onLobbyUpdated = useEffectEvent(
     (gameId: string, playerToken: string, message: LobbyUpdatedMessage) => {
@@ -267,7 +254,7 @@ export function useGameSession() {
         current.view.status === 'active' &&
         current.view.currentPlayerId === message.playerId
       ) {
-        void refreshAgentStatus(gameId, playerToken);
+        requestAgentStatus(gameId, playerToken);
       }
     },
   );
@@ -291,7 +278,7 @@ export function useGameSession() {
         current.view.status === 'active' &&
         current.view.currentPlayerId === message.playerId
       ) {
-        void refreshAgentStatus(gameId, playerToken);
+        requestAgentStatus(gameId, playerToken);
       }
     },
   );
@@ -305,7 +292,7 @@ export function useGameSession() {
       return;
     }
     if (state.status === 'playing') {
-      agentStatusRequest.current += 1;
+      latestAgentStatusRequestId.current += 1;
     }
     presentation.cancelPresentations();
     dispatch({ type: 'disconnected', gameId, playerToken });
@@ -475,9 +462,9 @@ export function useGameSession() {
     if ((current.status !== 'lobby' && current.status !== 'playing') || !isHost) {
       return;
     }
-    agentStatusRequest.current += 1;
+    latestAgentStatusRequestId.current += 1;
     await updateAgentSettings(current.gameId, current.playerToken, settings);
-    await refreshAgentStatus(current.gameId, current.playerToken);
+    await requestAgentStatus(current.gameId, current.playerToken).completion;
   }
 
   async function retryAi() {
@@ -485,9 +472,9 @@ export function useGameSession() {
     if (current.status !== 'playing' || !current.isHost) {
       return;
     }
-    const requestId = ++agentStatusRequest.current;
+    const requestId = ++latestAgentStatusRequestId.current;
     const response = await retryAgent(current.gameId, current.playerToken);
-    if (requestId !== agentStatusRequest.current) {
+    if (requestId !== latestAgentStatusRequestId.current) {
       return;
     }
     setAgentInfo({ gameId: current.gameId, status: response.status });
@@ -596,7 +583,7 @@ export function useGameSession() {
     retryAi,
     refreshAiStatus: () => {
       if (gameId && playerToken && isHost && (hasAgents || inLobby)) {
-        void refreshAgentStatus(gameId, playerToken);
+        requestAgentStatus(gameId, playerToken);
       }
     },
     agentStatus:
