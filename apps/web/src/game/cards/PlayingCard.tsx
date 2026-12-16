@@ -52,7 +52,6 @@ export function PlayingCard({
   disabled = false,
   onToggle,
   elementRef,
-  fan,
 }: {
   card?: Card;
   variant: CardVariant;
@@ -63,7 +62,6 @@ export function PlayingCard({
   disabled?: boolean;
   onToggle?: (() => void) | undefined;
   elementRef?: (element: HTMLElement | null) => void;
-  fan?: { offsetY: number; rotation: number };
 }) {
   const inspect = useContext(InspectCard);
   const timer = useRef<number | undefined>(undefined);
@@ -88,14 +86,16 @@ export function PlayingCard({
   } else if (unavailableReason) {
     state = 'unavailable';
   }
-  const style = fan
-    ? ({
-        '--hand-card-y': `${fan.offsetY - (selected ? 18 : 0)}px`,
-        '--hand-card-duration': `${selected ? duration.selection : duration.deselection}s`,
-        '--hand-card-easing': `cubic-bezier(${(selected ? easing.pickup : easing.settle).join(', ')})`,
-        transform: `rotate(${fan.rotation * (selected ? 0.5 : 1)}deg)`,
-      } as CSSProperties)
-    : undefined;
+  const style =
+    variant === 'hand'
+      ? ({
+          '--hand-card-lift': selected ? -18 : undefined,
+          '--hand-rotation-factor': selected ? 0.5 : 1,
+          '--hand-card-duration': `${selected ? duration.selection : duration.deselection}s`,
+          '--hand-card-easing': `cubic-bezier(${(selected ? easing.pickup : easing.settle).join(', ')})`,
+          transform: 'rotate(calc(var(--hand-fan-rotation, 0deg) * var(--hand-rotation-factor)))',
+        } as CSSProperties)
+      : undefined;
   const classes = [
     'relative block aspect-2/3 rounded-[7%/5%]',
     !selected && 'shadow-md',
@@ -103,11 +103,11 @@ export function PlayingCard({
     invisible && 'invisible',
     cardStates[state],
     variant === 'hand' &&
-      'translate-y-(--hand-card-y) transition-[translate,transform,box-shadow] duration-(--hand-card-duration) ease-(--hand-card-easing) motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
+      'translate-y-[calc(var(--hand-card-lift)*1px)] transition-[--hand-card-lift,--hand-rotation-factor,box-shadow] duration-(--hand-card-duration) ease-(--hand-card-easing) motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
     onToggle &&
       !disabled &&
       !unavailableReason &&
-      `cursor-pointer ${selected ? '' : 'hover:translate-y-[calc(var(--hand-card-y)-4px)]'}`,
+      `cursor-pointer ${selected ? '' : 'hover:[--hand-card-lift:-4]'}`,
     disabled && cardStates.pending,
   ]
     .filter(Boolean)

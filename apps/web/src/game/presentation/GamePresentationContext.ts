@@ -12,6 +12,7 @@ export type GamePresentationContextValue = {
   hiddenBattleCards: ReadonlySet<string>;
   displayedEnemy: BattleView | 'departed' | null;
   displayedPiles: PileCounts | null;
+  handRedistributionView: GameView | null;
   displayedHandCounts: Readonly<Record<string, number>> | null;
   cancelPresentations: () => void;
   presentUpdate: (
@@ -20,7 +21,7 @@ export type GamePresentationContextValue = {
     events: readonly GameEvent[],
     localPlayerId: string,
     commitView: () => void,
-    consecutiveViews: { previous: GameView; incoming: GameView } | null,
+    consecutiveViews: { previous: GameView; incoming: GameView; reconnecting: boolean } | null,
   ) => void;
   switchSession: (sessionKey: string | null) => void;
 };

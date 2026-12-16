@@ -242,7 +242,11 @@ export function useGameSession() {
         },
 
         current.live.revision >= 0 && message.revision === current.live.revision + 1
-          ? { previous: current.view, incoming: message.view }
+          ? {
+              previous: current.view,
+              incoming: message.view,
+              reconnecting: visibleSync(current.live) === 'connecting',
+            }
           : null,
       );
     },

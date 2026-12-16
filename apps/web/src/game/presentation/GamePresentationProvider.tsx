@@ -20,6 +20,8 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
   const anchors = useRef(new Map<GamePresentationAnchorKey, Anchor>());
   const session = useRef<string | null>(null);
   const [queue, setQueue] = useState(empty);
+  const [handRedistributionView, setHandRedistributionView] =
+    useState<GamePresentationContextValue['handRedistributionView']>(null);
   const active = queue.entries[0];
   if (skipMotion && active) {
     setQueue(empty);
@@ -38,7 +40,10 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
     (key: GamePresentationAnchorKey) => measureAnchor(anchors.current.get(key)),
     [],
   );
-  const cancelPresentations = useCallback(() => setQueue(empty), []);
+  const cancelPresentations = useCallback(() => {
+    setQueue(empty);
+    setHandRedistributionView(null);
+  }, []);
   useEffect(() => {
     const visibility = () => {
       if (document.hidden) {
@@ -52,16 +57,21 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
       window.removeEventListener('resize', cancelPresentations);
     };
   }, [cancelPresentations]);
-  const switchSession = useCallback((key: string | null) => {
-    if (session.current !== key) {
-      session.current = key;
-      setQueue(empty);
-    }
-  }, []);
+  const switchSession = useCallback(
+    (key: string | null) => {
+      if (session.current !== key) {
+        session.current = key;
+        cancelPresentations();
+      }
+    },
+    [cancelPresentations],
+  );
   const presentUpdate = useCallback<GamePresentationContextValue['presentUpdate']>(
     (gameId, revision, events, localPlayerId, commitView, views) => {
+      const canAnimate =
+        !skipMotion && session.current === gameId && document.visibilityState === 'visible';
       const entries =
-        !skipMotion && views && session.current === gameId && document.visibilityState === 'visible'
+        canAnimate && views
           ? prepareEntries(
               gameId,
               revision,
@@ -73,6 +83,9 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
           : null;
       flushSync(() => {
         setQueue(entries?.length ? { entries, step: 0 } : empty);
+        setHandRedistributionView(
+          canAnimate && views && !views.reconnecting ? views.incoming : null,
+        );
         commitView();
       });
     },
@@ -118,6 +131,7 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
     }
     return {
       registerAnchor,
+      handRedistributionView,
       displayedPiles: counts,
       displayedHandCounts: counts?.handCounts ?? null,
       hiddenBattleCards,
@@ -126,7 +140,15 @@ export function GamePresentationProvider({ children }: { children: ReactNode }) 
       switchSession,
       cancelPresentations,
     };
-  }, [active, queue.step, registerAnchor, presentUpdate, switchSession, cancelPresentations]);
+  }, [
+    active,
+    queue.step,
+    registerAnchor,
+    handRedistributionView,
+    presentUpdate,
+    switchSession,
+    cancelPresentations,
+  ]);
   return (
     <GamePresentationContext value={value}>
       {children}
