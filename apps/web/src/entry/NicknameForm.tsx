@@ -3,6 +3,25 @@ import * as v from 'valibot';
 import { PLAYER_NAME_MAX_LENGTH, PlayerNameSchema } from '@regicide/protocol';
 import { Button } from '../ui/Button.tsx';
 
+const nicknameKey = 'regicide.nickname';
+
+function readNickname(): string {
+  try {
+    const result = v.safeParse(PlayerNameSchema, sessionStorage.getItem(nicknameKey));
+    return result.success ? result.output : '';
+  } catch {
+    return '';
+  }
+}
+
+function saveNickname(nickname: string): void {
+  try {
+    sessionStorage.setItem(nicknameKey, nickname);
+  } catch {
+    return;
+  }
+}
+
 export function NicknameForm({
   pending,
   action,
@@ -16,12 +35,13 @@ export function NicknameForm({
   onSolo?: (name: string) => void;
   children?: ReactNode;
 }) {
-  const [nickname, setNickname] = useState('');
+  const [nickname, setNickname] = useState(readNickname);
   const [invalid, setInvalid] = useState(false);
   function submit(start: (name: string) => void) {
     const result = v.safeParse(PlayerNameSchema, nickname);
     setInvalid(!result.success);
     if (result.success && !pending) {
+      saveNickname(result.output);
       start(result.output);
     }
   }

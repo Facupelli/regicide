@@ -43,9 +43,8 @@ export function EntryScreen({
         </p>
       </div>
       <footer className="mx-5 mt-auto border-t border-[#403d37] py-[clamp(6px,6dvh-28px,18px)] text-center font-bold">
-        <div className="-mx-5 grid grid-cols-[1fr_1px_1fr] items-center">
+        <div className="-mx-5 grid grid-cols-2 items-center">
           <HowToPlay />
-          <span className="h-6 bg-[#625247]" />
           <button
             className="min-h-11 cursor-pointer disabled:opacity-50"
             onClick={onOpenAiSettings}
