@@ -1,180 +1,74 @@
-# Regicide
+# Zonda
 
-A web implementation of the cooperative card game **Regicide**, featuring real-time multiplayer and AI teammates.
+An unofficial web adaptation of Regicide, a cooperative card game for 1–4 players.
 
-Play solo or team up with friends to defeat 12 increasingly powerful enemies. Use your cards strategically, combine suit abilities, and survive each enemy's counterattack to defeat the final King.
+**[Play Zonda](https://p01--regicide--kg8qpkjrb69v.code.run/)** · [Read the rules](docs/regicide-rules.md)
 
-**[Play Live](https://p01--regicide--kg8qpkjrb69v.code.run)** · **[Game Rules](docs/regicide-rules.md)**
+<img src="apps/web/src/zonda/scenes/home.webp" alt="Zonda title-screen artwork: a red sun over the Argentine Andes" width="420">
+
+## About
+
+In Regicide, you play cards from your hand to defeat twelve Jacks, Queens, and Kings. Each suit has a different power, and every enemy that survives your attack hits back. Winning means making the most of your hand without leaving yourself or your teammates short on cards.
+
+I built Zonda to explore how a tabletop game translates to an online table: how to keep players in sync, let AI teammates play by the same rules, and use card movement to show what just happened. The deck and scenery draw on the landscapes, wildlife, and cultural heritage of the Argentine Andes, especially San Juan, Argentina.
 
 ## Features
 
-- **Cooperative multiplayer** — Play with up to four players, including AI teammates.
-- **AI teammates** — Configure different language models to participate in your team.
-- **Real-time gameplay** — Share invitation links and receive live game updates through WebSockets.
-- **Session restoration** — Refresh your tab and reconnect to the same game and player identity.
-- **Card animations** — Visualize attacks, suit abilities, card draws, and enemy defeats.
+- **Solo and online co-op.** Start a solo game or host a lobby for up to four players and share its invite link.
+- **Optional AI teammates.** Fill co-op seats with language models selected by the host through OpenRouter.
+- **Interactive table.** Select and inspect cards, preview attacks before committing, and review public plays in the battle history.
+- **Card animations.** Follow cards as they move between hands, piles, and the table, or use the reduced-motion setting.
+- **Live updates and reconnection.** See moves as they happen, reconnect after a dropped connection, or refresh the same tab to reclaim your seat while the server session still exists.
 
-## Tech Stack
+## Technical overview
 
-| Area | Technologies |
+| Workspace | Responsibility |
 | --- | --- |
-| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS 4, Motion |
-| Backend | Node.js, Hono 4, WebSockets |
-| Game logic | Independent TypeScript game engine |
-| Communication | HTTP, WebSockets, Valibot |
-| AI | OpenRouter, structured LLM outputs |
-| Tooling & deployment | pnpm monorepo, Docker |
+| `apps/web` | React and TypeScript client, built with Vite and styled with Tailwind CSS. Uses Motion for card animation. |
+| `apps/server` | Hono on Node.js, with HTTP endpoints, WebSocket updates, in-memory sessions, and AI coordination. |
+| `packages/game-engine` | Framework-independent TypeScript rules, move validation, and state transitions. |
+| `packages/protocol` | Shared client/server contracts and Valibot schemas. |
 
-## Architecture
+**The server owns the game.** Clients submit intentions over authenticated HTTP. The server validates them through the engine, then broadcasts revisioned, player-specific views over WebSockets. You get your own hand and your teammates’ hand sizes, not their cards or the deck order. Games live in memory, so a server restart ends active sessions.
 
-Regicide follows a **server-authoritative architecture** built around a framework-independent game engine.
+**Animation follows the rules, not the other way around.** The client sequences card movement from accepted game events and snapshots. On reconnect, it receives the latest view rather than replaying missed events; the battle history can be incomplete after a gap.
 
-```mermaid
-flowchart LR
-    Web["React App<br/>apps/web"]
-    Server["Hono Server<br/>apps/server"]
-    Engine["Game Engine<br/>packages/game-engine"]
-    Protocol["Shared Protocol<br/>packages/protocol"]
+**AI proposes moves; the engine decides what’s legal.** OpenRouter models receive the acting teammate’s view and return a structured command. The server checks that the decision is still current and submits it through the same command path used by human players.
 
-    Web -->|HTTP commands| Server
-    Server -->|WebSocket updates| Web
-    Server --> Engine
-    Web -.-> Protocol
-    Server -.-> Protocol
-```
+## Getting started
 
-The monorepo separates responsibilities into four packages:
-
-- **`apps/web`** — React UI, player interactions, session management, and animations.
-- **`apps/server`** — Game sessions, authentication, WebSockets, and AI coordination.
-- **`packages/game-engine`** — Pure game rules, validation, and state transitions.
-- **`packages/protocol`** — Shared, runtime-validated client/server contracts.
-
-### Key Design Decisions
-
-**Server-authoritative gameplay**
-
-Clients submit actions, not game-state changes. The server authenticates each player and uses the game engine to validate and execute their commands. Only accepted actions update the authoritative state.
-
-This keeps game rules and turn order consistent across human and AI players.
-
-**Independent game engine**
-
-The game engine contains the rules and state transitions without dependencies on React, HTTP, WebSockets, or AI providers.
-
-Separating domain logic from infrastructure makes the rules easier to test, maintain, and reuse.
-
-**Player-specific information**
-
-The server constructs a different game view for each player. Players see their own cards, but only the hand sizes of their teammates.
-
-Hidden information, such as the deck order or other players' cards, is never exposed to clients or AI teammates.
-
-**Animations are presentation, not game state**
-
-The server publishes authoritative game views and ordered outcome events. The frontend uses those events to animate card movements and intermediate effects.
-
-If synchronization is interrupted, animations can be skipped in favor of the latest server state. Visual presentation never determines game correctness.
-
-**Session restoration without accounts**
-
-Players receive game-scoped credentials, stored in the browser's `sessionStorage`. Refreshing a tab restores the same player identity and fetches the latest game state, without requiring an account or occupying another player slot.
-
-## AI Teammates
-
-One of the main features of Regicide is the ability to **play cooperatively with AI-controlled teammates**.
-
-Rather than bypassing the rules, AI players participate through the same authoritative game engine as human players.
-
-### How it works
-
-1. **Observation** — When an AI teammate must act, the server builds an observation from that player's game view, respecting hidden information.
-2. **Decision** — The selected language model receives the game context and proposes a structured player command.
-3. **Validation** — The server checks that the decision is still current and passes the command through the game engine.
-4. **Execution** — If valid, the server commits the action and broadcasts the updated game state.
-
-The language model chooses what to attempt, but **the game engine always decides what is legal**.
-
-### Agent Coordination & Reliability
-
-AI turns are coordinated by the server. Each AI teammate has an assigned model, and the server requests decisions only when that teammate needs to act.
-
-The coordinator handles stale responses, provider errors, and invalid commands without compromising the game state. Failed decisions pause the AI teammate, allowing the host to retry or adjust its configuration.
-
-Committing a game action is also separate from notifying clients and scheduling subsequent AI work, so a notification failure cannot undo an accepted move.
-
-### Supported Models
-
-AI teammates currently support:
-
-- **GPT-6 Luna**
-- **DeepSeek V4.1 Flash**
-- **Gemini 3.8 Flash**
-- **GPT-6 Sol**
-- **Claude Sonnet 5**
-
-Models are accessed through **OpenRouter**. The host configures an API key and available models in AI Settings before creating a game with AI teammates.
-
-A shared request budget limits the total number of AI requests per game. It is a request-count limit, not a monetary spending limit.
-
-## Getting Started
-
-### Requirements
-
-- Node.js 24
-- pnpm 11.28.4
-
-Clone the repository and run:
+Use **Node.js 24** and **pnpm 11.28.4**. From the repository root:
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Open **http://localhost:3001** to play.
+Open [localhost:3001](http://localhost:3001). Vite proxies API and WebSocket traffic to the Hono server at [localhost:3000](http://localhost:3000). No environment variables or API keys are required for solo play or human multiplayer. The server’s `PORT` defaults to `3000`; keep that default for the development proxy.
 
-The frontend runs through Vite and connects to the Hono server at `http://localhost:3000`.
+To use AI teammates, open **AI Settings**, save your own OpenRouter API key, and enable the models you want before creating a co-op lobby. Then add AI teammates from the lobby. Provider requests can incur charges; the in-game request budget counts requests, not dollars.
 
-Solo games and human multiplayer work without an AI provider key. AI teammates require an OpenRouter API key configured through the application.
+## Development
 
-### Verification
+| Task | Command |
+| --- | --- |
+| Format check, lint, and type check | `pnpm check` |
+| Lint only | `pnpm lint` |
+| Type check only | `pnpm typecheck` |
+| Game-engine tests | `pnpm --filter @regicide/game-engine test` |
+| Game CLI tests | `pnpm --filter @regicide/game-cli test` |
+| HTTP contract checks (requires [Hurl](https://hurl.dev/) and a running server) | `pnpm verify:http` |
+| Build and serve locally | `pnpm --filter web build && pnpm --filter server build && pnpm --filter server start` |
 
-With `pnpm dev` running, use `pnpm game scenarios` to list [playable starting positions](docs/zonda/scenarios.md). `pnpm game scenario queen-clubs` creates a fresh local game and prints a private link for each seat. Open each link in a separate tab and play normally.
+The production server serves the built frontend on port `3000` by default. Stop the development server before starting it locally. For repeatable gameplay checks, see the [playable scenarios](docs/zonda/scenarios.md).
 
-Run the repository checks and game-engine tests:
+## Credits
 
-```bash
-pnpm check
-pnpm --filter @regicide/game-engine test
-```
+Zonda is an unofficial, fan-made web implementation of [Regicide](https://www.regicidegame.com/).
 
-With the server running, you can also verify the HTTP contracts using [Hurl](https://hurl.dev/):
+- **Original game design:** Paul Abrahams, Luke Badger, and Andy Richdale
+- **Original publisher:** Badgers From Mars
+- **Original Regicide illustrations:** Sketchgoblin
+- **Zonda design and development:** Facundo Pellicer
 
-```bash
-pnpm verify:http
-```
-
-## Tradeoffs & Limitations
-
-Some decisions intentionally keep the project focused on gameplay rather than infrastructure:
-
-- **In-memory sessions** — Games and AI profiles are stored in server memory. Refreshing a tab restores a player session, but restarting the server loses active games.
-- **No user accounts** — Player credentials are scoped to a game and browser tab. AI profile credentials are not restored after a refresh.
-- **Snapshot-based reconnection** — WebSocket reconnects retrieve the latest state rather than replaying missed events or animations.
-- **External AI providers** — AI teammates depend on the configured model provider's availability and responses.
-
-These tradeoffs keep the implementation centered on the game rules, multiplayer consistency, and AI integration.
-
-## Further Reading
-
-- [Game Rules](docs/regicide-rules.md)
-- [Server API & WebSocket Documentation](apps/server/README.md)
-- [AI Agent Architecture](apps/server/src/agents/README.md)
-
-## Acknowledgments
-
-Regicide is an independent web implementation of the cooperative card game designed by **Paul Abrahams, Luke Badger, and Andy Richdale**, published by **Badgers from Mars**.
-
-Learn more about the original game at [regicidegame.com](https://www.regicidegame.com/).
-
-This project is not affiliated with the original game's creators or publisher.
+Zonda has a separate visual identity inspired by the Argentine Andes and does not use the original Regicide illustrations. This project is independent and is not affiliated with or endorsed by Badgers From Mars.
