@@ -1,8 +1,10 @@
 import { useLayoutEffect, type RefObject } from 'react';
+import victory from '../../zonda/scenes/victory.webp';
+import defeat from '../../zonda/scenes/defeat.webp';
 import { easing, resultTransitionMotion } from './motion.ts';
 
 export function resultLandscape(result: keyof typeof resultTransitionMotion) {
-  return `${import.meta.env.BASE_URL}zonda/scenes/${result === 'win' ? 'victory' : 'defeat'}.webp`;
+  return result === 'win' ? victory : defeat;
 }
 
 export function useResultReveal(

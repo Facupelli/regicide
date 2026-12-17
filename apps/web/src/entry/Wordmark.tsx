@@ -1,9 +1,11 @@
+import home from '../zonda/scenes/home.webp';
+
 export function Wordmark() {
   return (
     <header
       className="aspect-square min-h-[150px] w-full bg-cover bg-position-[center_18%] pt-[min(6.4%,3dvh)] text-center uppercase text-card-foreground"
       style={{
-        backgroundImage: `linear-gradient(transparent 89%, var(--color-panel)), url(${import.meta.env.BASE_URL}zonda/scenes/home.webp)`,
+        backgroundImage: `linear-gradient(transparent 89%, var(--color-panel)), url(${home})`,
       }}
     >
       <h1 className="text-[min(19.23vw,9dvh,75px)] leading-none">Zonda</h1>

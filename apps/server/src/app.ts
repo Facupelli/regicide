@@ -51,8 +51,21 @@ app.route('/games', gamesRoutes);
 app.route('/profiles', profilesRoutes);
 
 const webDist = fileURLToPath(new URL('../../web/dist/', import.meta.url));
-const staticFiles = serveStatic({ root: webDist });
-const index = serveStatic({ root: webDist, path: 'index.html' });
+const staticFiles = serveStatic({
+  root: webDist,
+  onFound: (_, c) => {
+    // Vite content-hashes files in /assets; public files keep stable names.
+    c.header(
+      'Cache-Control',
+      c.req.path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+    );
+  },
+});
+const index = serveStatic({
+  root: webDist,
+  path: 'index.html',
+  onFound: (_, c) => c.header('Cache-Control', 'no-cache'),
+});
 
 function isApiPath(path: string): boolean {
   return (

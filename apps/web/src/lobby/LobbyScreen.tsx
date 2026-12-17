@@ -1,3 +1,4 @@
+import home from '../zonda/scenes/home.webp';
 import { useState, type FormEvent } from 'react';
 import { REQUEST_BUDGET_BOUNDS } from '@regicide/protocol';
 import type {
@@ -159,11 +160,7 @@ export function LobbyScreen({
     <main className="flex h-full flex-col overflow-y-auto bg-panel text-card">
       <header className="text-center">
         <div className="relative aspect-[390/208] max-h-[clamp(72px,50dvh-210px,208px)] w-full overflow-hidden">
-          <img
-            alt=""
-            src={`${import.meta.env.BASE_URL}zonda/scenes/home.webp`}
-            className="absolute top-1/2 w-full -translate-y-[55.64%]"
-          />
+          <img alt="" src={home} className="absolute top-1/2 w-full -translate-y-[55.64%]" />
           <div className="absolute inset-x-0 bottom-0 h-[22%] bg-linear-to-t from-panel to-transparent" />
         </div>
         <h1 className="text-[34px] leading-[44px]">Game lobby</h1>
