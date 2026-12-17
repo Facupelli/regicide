@@ -559,7 +559,7 @@ function resolveRetaliation(world: World): GameState {
     enemyAttack(world.battle.enemy),
     activeShield(world.battle),
   );
-  if (requiredDamage === 0 && !hasSoloJester(world)) {
+  if (requiredDamage === 0) {
     return enterTurn({ ...world, currentPlayer: nextPlayer(world) });
   }
 

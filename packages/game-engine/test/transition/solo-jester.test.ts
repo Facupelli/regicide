@@ -168,7 +168,7 @@ void test('a solo Jester can avert an otherwise fatal retaliation before damage 
   assert.equal(afterDiscard.world.soloJestersUsed, 1);
 });
 
-void test('the solo Step 4 window also exists when shields reduce damage to zero', () => {
+void test('full shielding advances to the next solo turn without spending a Jester', () => {
   const attack = makeCard(10, 'spades');
   const oldHand = makeCard(2, 'clubs');
   const refill = makeCard(3, 'diamonds');
@@ -179,37 +179,24 @@ void test('the solo Step 4 window also exists when shields reduce damage to zero
     enemy: makeRoyal('jack', 'hearts'),
     tavern: [refill],
   });
-  const beforeRetaliation = transitionWithoutMutation(initial, {
+  const nextTurn = transitionWithoutMutation(initial, {
     kind: 'play-cards',
     playerId: 'alice',
     cardIds: [attack.id],
   });
-  assert.equal(beforeRetaliation.kind, 'active');
-  assert.deepEqual(beforeRetaliation.decision, {
-    kind: 'await-retaliation-action',
-    requiredDamage: 0,
-  });
-  assertRejectedWithoutMutation(beforeRetaliation, {
-    kind: 'discard-for-damage',
-    playerId: 'alice',
-    cardIds: [oldHand.id],
-  });
+  assert.equal(nextTurn.kind, 'active');
+  assert.deepEqual(nextTurn.decision, { kind: 'await-turn-action' });
+  assert.equal(nextTurn.world.soloJestersUsed, 0);
+  assert.deepEqual(handOf(nextTurn, 'alice'), [oldHand]);
 
-  const afterUse = transitionWithoutMutation(beforeRetaliation, {
+  const afterUse = transitionWithoutMutation(nextTurn, {
     kind: 'use-solo-jester',
     playerId: 'alice',
   });
-  assert.deepEqual(afterUse.decision, { kind: 'await-retaliation-action', requiredDamage: 0 });
+  assert.deepEqual(afterUse.decision, { kind: 'await-turn-action' });
   assert.deepEqual(handOf(afterUse, 'alice'), [refill]);
-  const continued = transitionWithoutMutation(afterUse, {
-    kind: 'discard-for-damage',
-    playerId: 'alice',
-    cardIds: [],
-  });
-  assert.equal(continued.kind, 'active');
-  assert.deepEqual(continued.decision, { kind: 'await-turn-action' });
-  assert.equal(continued.world.soloJestersUsed, 1);
-  assertCardsInExactlyOneZone(continued, allCardIds(initial));
+  assert.equal(afterUse.world.soloJestersUsed, 1);
+  assertCardsInExactlyOneZone(afterUse, allCardIds(initial));
 });
 
 void test('Step 4 permits consecutive uses and resolves retaliation automatically after the last use', () => {
@@ -280,15 +267,10 @@ void test('an empty-handed solo player can reach Step 1 while a Jester use remai
     enemy: makeRoyal('jack', 'hearts'),
     tavern: [refill],
   });
-  const beforeRetaliation = transitionWithoutMutation(initial, {
+  const nextTurn = transitionWithoutMutation(initial, {
     kind: 'play-cards',
     playerId: 'alice',
     cardIds: [attack.id],
-  });
-  const nextTurn = transitionWithoutMutation(beforeRetaliation, {
-    kind: 'discard-for-damage',
-    playerId: 'alice',
-    cardIds: [],
   });
   assert.equal(nextTurn.kind, 'active');
   assert.deepEqual(nextTurn.decision, { kind: 'await-turn-action' });
