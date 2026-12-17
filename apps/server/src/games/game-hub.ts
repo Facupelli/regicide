@@ -2,6 +2,7 @@ import type { WebSocketLike } from '@hono/node-server';
 import {
   AgentPausedMessageSchema,
   AgentResumedMessageSchema,
+  GAME_ENDED_CLOSE_CODE,
   GameUpdatedMessageSchema,
   LobbyUpdatedMessageSchema,
 } from '@regicide/protocol';
@@ -27,11 +28,12 @@ class GameHub {
   private readonly reportSendFailure = new WeakMap<GameSocket, () => void>();
 
   connect(gameId: string, playerId: string, socket: GameSocket, onSendFailure: () => void): void {
-    this.reportSendFailure.set(socket, onSendFailure);
     const session = gameStore.get(gameId);
     if (!session) {
-      throw new Error('Cannot connect to a game that does not exist');
+      socket.close(GAME_ENDED_CLOSE_CODE);
+      return;
     }
+    this.reportSendFailure.set(socket, onSendFailure);
 
     let players = this.connections.get(gameId);
     if (!players) {
@@ -70,6 +72,25 @@ class GameHub {
     }
     if (players?.size === 0) {
       this.connections.delete(gameId);
+    }
+  }
+
+  closeEndedGame(gameId: string): void {
+    const players = this.connections.get(gameId);
+    if (!players) {
+      return;
+    }
+    this.connections.delete(gameId);
+    for (const sockets of players.values()) {
+      for (const socket of sockets) {
+        const reportFailure = this.reportSendFailure.get(socket);
+        this.reportSendFailure.delete(socket);
+        try {
+          socket.close(GAME_ENDED_CLOSE_CODE);
+        } catch {
+          reportFailure?.();
+        }
+      }
     }
   }
 

@@ -1,6 +1,7 @@
 import {
   AgentPausedMessageSchema,
   AgentResumedMessageSchema,
+  GAME_ENDED_CLOSE_CODE,
   GameUpdatedMessageSchema,
   LobbyUpdatedMessageSchema,
   type AgentPausedMessage,
@@ -9,6 +10,7 @@ import {
   type LobbyUpdatedMessage,
 } from '@regicide/protocol';
 import * as v from 'valibot';
+import { getGame, isGameNotFound } from './games-api.ts';
 
 type GameSocketOptions = {
   gameId: string;
@@ -18,6 +20,7 @@ type GameSocketOptions = {
   onAgentPaused: (message: AgentPausedMessage) => void;
   onAgentResumed: (message: AgentResumedMessage) => void;
   onDisconnected: () => void;
+  onGameEnded: () => void;
 };
 
 export function connectGameSocket({
@@ -28,6 +31,7 @@ export function connectGameSocket({
   onAgentPaused,
   onAgentResumed,
   onDisconnected,
+  onGameEnded,
 }: GameSocketOptions): () => void {
   const url = new URL(`/games/${encodeURIComponent(gameId)}/ws`, window.location.href);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -43,6 +47,10 @@ export function connectGameSocket({
     }
     const connection = new WebSocket(url);
     socket = connection;
+    let opened = false;
+    connection.onopen = () => {
+      opened = true;
+    };
     connection.onmessage = (event) => {
       if (stopped) {
         return;
@@ -76,13 +84,37 @@ export function connectGameSocket({
       }
       connection.close();
     };
-    connection.onclose = () => {
+    connection.onclose = (event) => {
       if (stopped) {
         return;
       }
+      if (event.code === GAME_ENDED_CLOSE_CODE) {
+        onGameEnded();
+        return;
+      }
       onDisconnected();
-      retry = setTimeout(connect, 1500);
+      if (opened) {
+        retry = setTimeout(connect, 1500);
+      } else {
+        void retryAfterFailedUpgrade();
+      }
     };
+  }
+
+  async function retryAfterFailedUpgrade() {
+    try {
+      await getGame(gameId, playerToken);
+    } catch (error) {
+      if (isGameNotFound(error)) {
+        if (!stopped) {
+          onGameEnded();
+        }
+        return;
+      }
+    }
+    if (!stopped) {
+      retry = setTimeout(connect, 1500);
+    }
   }
 
   connect();

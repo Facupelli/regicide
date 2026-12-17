@@ -24,6 +24,7 @@ export function PlayingScreen({
   history,
   onStartSolo,
   onReturnHome,
+  onEndCoop,
   isHost,
   agentStatus,
   agentPause,
@@ -42,6 +43,7 @@ export function PlayingScreen({
   history: PublicHistory;
   onStartSolo: (name: string) => void;
   onReturnHome: () => void;
+  onEndCoop: (() => Promise<void>) | undefined;
   isHost: boolean;
   agentStatus: AgentStatus | null;
   agentPause: AgentPausedMessage | null;
@@ -160,6 +162,7 @@ export function PlayingScreen({
         history={history}
         onStartSolo={onStartSolo}
         onReturnHome={onReturnHome}
+        onEndCoop={onEndCoop}
         actionPending={actionPending}
         actionsDisabled={actionsDisabled}
         actionError={actionError}

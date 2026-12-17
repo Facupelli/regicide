@@ -14,7 +14,7 @@ import {
   type UpdateGameAgentSettingsRequest,
   type PlayerCommand,
 } from '@regicide/protocol';
-import { request, requestNoContent } from '../api-client.ts';
+import { ApiClientError, request, requestNoContent } from '../api-client.ts';
 
 const gamePath = (gameId: string) => `/games/${encodeURIComponent(gameId)}`;
 
@@ -52,6 +52,14 @@ export function startGame(gameId: string, playerToken: string) {
     { method: 'POST', bearerToken: playerToken },
     StartGameResponseSchema,
   );
+}
+
+export function endGame(gameId: string, playerToken: string) {
+  return requestNoContent(gamePath(gameId), { method: 'DELETE', bearerToken: playerToken });
+}
+
+export function isGameNotFound(error: unknown): boolean {
+  return error instanceof ApiClientError && error.status === 404 && error.code === 'game-not-found';
 }
 
 export function addAgent(gameId: string, playerToken: string, model: AgentModelId) {

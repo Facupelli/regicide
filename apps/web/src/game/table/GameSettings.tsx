@@ -1,4 +1,4 @@
-import { useContext, useRef } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { Button } from '../../ui/Button.tsx';
 import { HowToPlay } from '../HowToPlay.tsx';
 import { usePreferences } from '../preferences-context.ts';
@@ -11,15 +11,40 @@ export function GameSettings({
   view,
   actionsDisabled,
   onAction,
+  onEndCoop,
 }: {
   view: ActiveGameView;
   actionsDisabled: boolean;
   onAction: (command: PlayerCommand) => void;
+  onEndCoop: (() => Promise<void>) | undefined;
 }) {
   const settings = useRef<HTMLDialogElement>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
   const { previews, reduced, systemReduced } = usePreferences();
   const inspect = useContext(InspectCard);
+  const solo = view.soloJestersRemaining !== null;
+  const [endRequest, setEndRequest] = useState<
+    { status: 'idle' | 'pending' } | { status: 'error'; message: string }
+  >({ status: 'idle' });
+
+  async function endGame() {
+    if (solo) {
+      confirmation.current?.close();
+      settings.current?.close();
+      onAction({ kind: 'end-game' });
+    } else if (onEndCoop && endRequest.status !== 'pending') {
+      setEndRequest({ status: 'pending' });
+      try {
+        await onEndCoop();
+      } catch (error) {
+        setEndRequest({
+          status: 'error',
+          message: error instanceof Error ? error.message : 'Could not end the game.',
+        });
+      }
+    }
+  }
+
   return (
     <TableSheet
       title="Game settings"
@@ -32,7 +57,7 @@ export function GameSettings({
       dialogRef={settings}
       footer="Back to game"
       footerActions={
-        view.soloJestersRemaining !== null && (
+        (solo || onEndCoop) && (
           <div className="mt-2 text-center font-bold text-danger [&>button]:w-full">
             <TableSheet
               title="End this game?"
@@ -40,17 +65,18 @@ export function GameSettings({
               dialogRef={confirmation}
               footer="Cancel"
             >
-              <p className="mb-4 text-foreground">Ending this run counts as a defeat.</p>
+              <p className="mb-4 text-foreground">
+                {solo
+                  ? 'Ending this run counts as a defeat.'
+                  : 'This deletes the game and returns all players to the entry screen.'}
+              </p>
+              {endRequest.status === 'error' && <p role="alert">{endRequest.message}</p>}
               <Button
                 className="w-full"
-                disabled={actionsDisabled}
-                onClick={() => {
-                  confirmation.current?.close();
-                  settings.current?.close();
-                  onAction({ kind: 'end-game' });
-                }}
+                disabled={solo ? actionsDisabled : endRequest.status === 'pending'}
+                onClick={() => void endGame()}
               >
-                End game
+                {endRequest.status === 'pending' ? 'Ending game…' : 'End game'}
               </Button>
             </TableSheet>
           </div>

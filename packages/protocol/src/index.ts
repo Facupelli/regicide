@@ -47,6 +47,8 @@ export type {
   GameUpdatedMessage,
 } from './game-updated.ts';
 
+export const GAME_ENDED_CLOSE_CODE = 4004;
+
 export { LobbyUpdatedMessageSchema } from './lobby-updated.ts';
 export type { LobbyUpdatedMessage } from './lobby-updated.ts';
 

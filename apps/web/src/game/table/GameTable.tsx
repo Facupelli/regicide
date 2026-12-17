@@ -112,6 +112,7 @@ function Battlefield({
                 view={view}
                 actionsDisabled={props.actionsDisabled}
                 onAction={props.onAction}
+                onEndCoop={props.onEndCoop}
               />
             </div>
           </header>

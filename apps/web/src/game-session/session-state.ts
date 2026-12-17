@@ -71,6 +71,7 @@ type SessionScopedEvent =
   | ({ type: 'agent-paused'; message: AgentPausedMessage } & SessionIdentity)
   | ({ type: 'agent-resumed'; revision: number; playerId: string } & SessionIdentity)
   | ({ type: 'disconnected' } & SessionIdentity)
+  | ({ type: 'game-ended' } & SessionIdentity)
   | ({
       type: 'operation-started';
       operation: Exclude<PlayingOperation, 'idle'>;
@@ -100,6 +101,7 @@ export function sessionReducer(state: SessionState, event: SessionEvent): Sessio
   switch (event.type) {
     // Session lifecycle
     case 'return-home':
+    case 'game-ended':
       return { status: 'idle' };
     case 'restore-requested':
       return state.status === 'restore-error'
@@ -269,6 +271,7 @@ function isSessionScopedEvent(event: SessionEvent): event is SessionScopedEvent 
     case 'agent-paused':
     case 'agent-resumed':
     case 'disconnected':
+    case 'game-ended':
     case 'operation-started':
     case 'operation-accepted':
     case 'operation-failed':

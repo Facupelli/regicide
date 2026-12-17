@@ -17,7 +17,9 @@ import {
   addAgent,
   agentStatus,
   createGame,
+  endGame,
   getGame,
+  isGameNotFound,
   joinGame,
   removeAgent,
   retryAgent,
@@ -103,9 +105,10 @@ export function useGameSession() {
           return;
         }
         if (
-          error instanceof ApiClientError &&
-          ((error.status === 401 && error.code === 'invalid-credential') ||
-            (error.status === 404 && error.code === 'game-not-found'))
+          (error instanceof ApiClientError &&
+            error.status === 401 &&
+            error.code === 'invalid-credential') ||
+          isGameNotFound(error)
         ) {
           clearSavedSession(identity);
           dispatch({
@@ -303,6 +306,21 @@ export function useGameSession() {
     dispatch({ type: 'disconnected', gameId, playerToken });
   });
 
+  function forgetEndedGame(gameId: string, playerToken: string) {
+    clearSavedSession({ gameId, playerToken });
+    dispatch({ type: 'game-ended', gameId, playerToken });
+  }
+
+  const onGameEnded = useEffectEvent((gameId: string, playerToken: string) => {
+    if (state.status !== 'lobby' && state.status !== 'playing') {
+      return;
+    }
+    if (state.gameId === gameId && state.playerToken === playerToken) {
+      presentation.switchSession(null);
+      forgetEndedGame(gameId, playerToken);
+    }
+  });
+
   useEffect(() => {
     if (!gameId || !playerToken) {
       return;
@@ -318,6 +336,7 @@ export function useGameSession() {
       onGameUpdated: (message) => onGameUpdated(gameId, playerToken, message, observedLobby),
       onAgentPaused: (message) => onAgentPaused(gameId, playerToken, message),
       onAgentResumed: (message) => onAgentResumed(gameId, playerToken, message),
+      onGameEnded: () => onGameEnded(gameId, playerToken),
       onDisconnected: () => {
         observedLobby = false;
         onDisconnected(gameId, playerToken);
@@ -414,6 +433,21 @@ export function useGameSession() {
     } finally {
       entryInFlight.current = false;
     }
+  }
+
+  async function endCoop() {
+    const current = state;
+    if (current.status !== 'playing' || !current.isHost) {
+      return;
+    }
+    try {
+      await endGame(current.gameId, current.playerToken);
+    } catch (error) {
+      if (!isGameNotFound(error)) {
+        throw error;
+      }
+    }
+    forgetEndedGame(current.gameId, current.playerToken);
   }
 
   function returnHome() {
@@ -572,6 +606,7 @@ export function useGameSession() {
     createCoop,
     joinCoop,
     startSolo,
+    endCoop,
     returnHome,
     clearEntryError,
     retryRestore: () => dispatch({ type: 'restore-requested' }),

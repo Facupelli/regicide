@@ -150,6 +150,7 @@ function App() {
         actionError={screen.actionError}
         onAction={session.submit}
         onReturnHome={session.returnHome}
+        onEndCoop={screen.isHost ? session.endCoop : undefined}
         isHost={screen.isHost}
         agentStatus={session.agentStatus}
         agentPause={screen.agentPause}

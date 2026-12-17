@@ -12,6 +12,7 @@ export type TableProps = {
   history: PublicHistory;
   onStartSolo: (name: string) => void;
   onReturnHome: () => void;
+  onEndCoop: (() => Promise<void>) | undefined;
   actionPending: boolean;
   actionsDisabled: boolean;
   actionError: string | null;
