@@ -3,25 +3,15 @@ import { gamePresentationAnchor } from '../presentation/game-presentation.types.
 import type { TableProps } from './table.types.ts';
 import { PlayingCard } from '../cards/PlayingCard.tsx';
 
-export function SoloJesters({ view, actionPending, actionsDisabled, onAction }: TableProps) {
+export function SoloJesters({ view }: Pick<TableProps, 'view'>) {
   if (view.soloJestersRemaining === null) {
     return null;
   }
-  const usable =
-    view.status === 'active' &&
-    (view.interaction.kind === 'turn' || view.interaction.kind === 'damage-discard') &&
-    view.interaction.canUseSoloJester;
   return (
-    <button
-      type="button"
-      className="flex min-h-11 items-center gap-3 text-sm font-bold disabled:opacity-60 [--pile-card-width:26px]"
-      disabled={!usable || actionPending || actionsDisabled}
-      onClick={() => onAction({ kind: 'use-solo-jester' })}
-      aria-label={`Use Solo Jester (${view.soloJestersRemaining} remaining)`}
-    >
+    <div className="flex min-h-11 items-center gap-3 text-sm font-bold [--pile-card-width:26px]">
       <PlayingCard variant="pile" card={{ kind: 'jester', id: 'solo-resource' }} />
       Solo Jesters · {view.soloJestersRemaining}
-    </button>
+    </div>
   );
 }
 

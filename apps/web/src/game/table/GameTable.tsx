@@ -106,7 +106,7 @@ function Battlefield({
         >
           <header className="flex min-h-[clamp(46px,7dvh,60px)] items-center border-b border-muted bg-header pr-2 pl-4">
             <PlayerArea view={view} />
-            <SoloJesters {...props} />
+            <SoloJesters view={view} />
             <div className="ml-auto shrink-0 text-xl">
               <GameSettings view={view} />
             </div>

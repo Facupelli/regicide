@@ -99,6 +99,17 @@ export function DecisionArea(
   let counter = `${count} selected`;
 
   const { interaction, battle, viewer } = view;
+  const jesterAction = (interaction.kind === 'turn' || interaction.kind === 'damage-discard') &&
+    interaction.canUseSoloJester && (
+      <Button
+        variant="secondary"
+        className={secondary}
+        disabled={disabled}
+        onClick={() => onAction({ kind: 'use-solo-jester' })}
+      >
+        Use Jester
+      </Button>
+    );
   switch (interaction.kind) {
     case 'turn': {
       title = 'Your turn';
@@ -134,6 +145,7 @@ export function DecisionArea(
       }
       actions = (
         <div className="grid grid-cols-[23%_1fr] gap-3">
+          {jesterAction}
           {interaction.canYield && !disabled && (
             <YieldPrompt key={props.viewVersion} {...props} view={view} />
           )}
@@ -162,13 +174,12 @@ export function DecisionArea(
           </p>
         );
         actions = (
-          <Button
-            className="w-full"
-            disabled={disabled}
-            onClick={() => onAction({ kind: 'accept-defeat' })}
-          >
-            Accept defeat
-          </Button>
+          <div className={jesterAction ? 'grid grid-cols-[23%_1fr] gap-3' : 'grid'}>
+            {jesterAction}
+            <Button disabled={disabled} onClick={() => onAction({ kind: 'accept-defeat' })}>
+              Accept defeat
+            </Button>
+          </div>
         );
         break;
       }
@@ -177,13 +188,23 @@ export function DecisionArea(
           <p data-verify="zero-damage">No cards need to be discarded.</p>
         ) : (
           <div className={covered ? 'text-card-selected' : 'text-foreground'}>
-            <p className="flex items-center justify-between font-bold">
-              Damage covered{' '}
+            <div className="flex items-center justify-between gap-2 font-bold">
+              <span>Damage covered</span>
+              {jesterAction && (
+                <button
+                  type="button"
+                  className="ml-auto px-2 text-sm underline disabled:opacity-50"
+                  disabled={disabled || !count}
+                  onClick={props.onClearSelection}
+                >
+                  Clear
+                </button>
+              )}{' '}
               <span className="text-lg">
                 <span data-verify="selected-damage">{damage}</span> /{' '}
                 <span data-verify="required-damage">{requiredDamage}</span>
               </span>
-            </p>
+            </div>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
               <div
                 className={`h-full ${covered ? 'bg-card-selected' : 'bg-primary'}`}
@@ -194,7 +215,8 @@ export function DecisionArea(
         );
       actions = (
         <div className="grid grid-cols-[23%_1fr] gap-3">
-          {requiredDamage > 0 && (
+          {jesterAction}
+          {!jesterAction && requiredDamage > 0 && (
             <Button
               variant="secondary"
               className={secondary}
