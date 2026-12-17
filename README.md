@@ -4,7 +4,9 @@ An unofficial web adaptation of Regicide, a cooperative card game for 1–4 play
 
 **[Play Zonda](https://p01--regicide--kg8qpkjrb69v.code.run/)** · [Read the rules](docs/regicide-rules.md)
 
-<img src="apps/web/src/zonda/scenes/home.webp" alt="Zonda title-screen artwork: a red sun over the Argentine Andes" width="420">
+<img src="docs/images/coop-attack-preview.png" alt="Co-op attack preview: the selected 10 of Diamonds would deal 10 damage and draw three cards" width="320"> <img src="docs/images/coop-defense.png" alt="The 10 of Diamonds on the table after the attack, with the Jack of Hearts at 10 health and a 10-damage counterattack to defend against" width="320">
+
+*A two-player game against the Jack of Hearts: previewing an attack, then defending against the counterattack.*
 
 ## About
 
