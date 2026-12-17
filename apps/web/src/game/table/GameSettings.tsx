@@ -1,12 +1,23 @@
-import { useContext } from 'react';
+import { useContext, useRef } from 'react';
+import { Button } from '../../ui/Button.tsx';
 import { HowToPlay } from '../HowToPlay.tsx';
 import { usePreferences } from '../preferences-context.ts';
 import { InspectCard } from './sheet-context.ts';
 import { cardLabel } from '../cards/card-label.ts';
 import { TableSheet } from './TableSheet.tsx';
-import type { ActiveGameView } from '@regicide/protocol';
+import type { ActiveGameView, PlayerCommand } from '@regicide/protocol';
 
-export function GameSettings({ view }: { view: ActiveGameView }) {
+export function GameSettings({
+  view,
+  actionsDisabled,
+  onAction,
+}: {
+  view: ActiveGameView;
+  actionsDisabled: boolean;
+  onAction: (command: PlayerCommand) => void;
+}) {
+  const settings = useRef<HTMLDialogElement>(null);
+  const confirmation = useRef<HTMLDialogElement>(null);
   const { previews, reduced, systemReduced } = usePreferences();
   const inspect = useContext(InspectCard);
   return (
@@ -18,7 +29,33 @@ export function GameSettings({ view }: { view: ActiveGameView }) {
           <span className="sr-only">Game menu</span>
         </>
       }
+      dialogRef={settings}
       footer="Back to game"
+      footerActions={
+        view.soloJestersRemaining !== null && (
+          <div className="mt-2 text-center font-bold text-danger [&>button]:w-full">
+            <TableSheet
+              title="End this game?"
+              trigger="End game"
+              dialogRef={confirmation}
+              footer="Cancel"
+            >
+              <p className="mb-4 text-foreground">Ending this run counts as a defeat.</p>
+              <Button
+                className="w-full"
+                disabled={actionsDisabled}
+                onClick={() => {
+                  confirmation.current?.close();
+                  settings.current?.close();
+                  onAction({ kind: 'end-game' });
+                }}
+              >
+                End game
+              </Button>
+            </TableSheet>
+          </div>
+        )
+      }
     >
       <p className="mt-3 text-sm font-bold uppercase text-primary">On this device</p>
       {[

@@ -9,6 +9,7 @@ export function TableSheet({
   onClose,
   children,
   footer,
+  footerActions,
 }: {
   title: string;
   trigger?: ReactNode;
@@ -16,6 +17,7 @@ export function TableSheet({
   dialogRef?: RefObject<HTMLDialogElement | null>;
   children: ReactNode;
   footer?: string;
+  footerActions?: ReactNode;
 }) {
   const internal = useRef<HTMLDialogElement>(null);
   const dialog = dialogRef ?? internal;
@@ -100,6 +102,7 @@ export function TableSheet({
             {footer}
           </button>
         )}
+        {footerActions}
       </dialog>
     </>
   );

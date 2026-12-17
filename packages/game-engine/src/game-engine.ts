@@ -1,5 +1,4 @@
 import type {
-  AcceptDefeat,
   Action,
   AttackCard,
   AttackPlay,
@@ -71,6 +70,21 @@ function transitionCore(state: GameState, action: Action): TransitionResult {
     throw new IllegalActionError('Only the current player can act');
   }
 
+  if (action.kind === 'end-game') {
+    if (world.players.length !== 1) {
+      throw new IllegalActionError('Only solo games can be ended early');
+    }
+    return { state: { kind: 'game-over', world, result: 'loss' }, outcomes: [] };
+  }
+  if (action.kind === 'accept-defeat') {
+    if (!canAcceptDefeatForPlayer(world, player, decision)) {
+      throw new IllegalActionError(
+        'Defeat can only be accepted when a Jester is the only survival action',
+      );
+    }
+    return { state: { kind: 'game-over', world, result: 'loss' }, outcomes: [] };
+  }
+
   switch (decision.kind) {
     case 'await-turn-action':
       if (
@@ -83,11 +97,7 @@ function transitionCore(state: GameState, action: Action): TransitionResult {
         );
       return handleTurnAction(world, player, action);
     case 'await-retaliation-action':
-      if (
-        action.kind !== 'discard-for-damage' &&
-        action.kind !== 'use-solo-jester' &&
-        action.kind !== 'accept-defeat'
-      )
+      if (action.kind !== 'discard-for-damage' && action.kind !== 'use-solo-jester')
         throw new IllegalActionError(`Action ${action.kind} is not valid during retaliation`);
       return handleRetaliationAction(world, player, decision, action);
     case 'await-next-player-choice':
@@ -180,20 +190,11 @@ function handleRetaliationAction(
   world: World,
   player: Player,
   decision: Extract<Decision, { kind: 'await-retaliation-action' }>,
-  action: DiscardForDamage | UseSoloJester | AcceptDefeat,
+  action: DiscardForDamage | UseSoloJester,
 ): TransitionResult {
   if (action.kind === 'use-solo-jester') {
     return { state: resolveRetaliation(replaceSoloHand(world, player)), outcomes: [] };
   }
-  if (action.kind === 'accept-defeat') {
-    if (!canAcceptDefeatForPlayer(world, player, decision.requiredDamage)) {
-      throw new IllegalActionError(
-        'Defeat can only be accepted when a Jester is the only survival action',
-      );
-    }
-    return { state: { kind: 'game-over', world, result: 'loss' }, outcomes: [] };
-  }
-
   if (decision.requiredDamage === 0) {
     if (action.cardIds.length > 0)
       throw new IllegalActionError('No cards need to be discarded for zero damage');
@@ -526,17 +527,25 @@ function canAbsorbDamage(player: Player, requiredDamage: number): boolean {
   return player.hand.reduce((total, held) => total + damageDiscardValue(held), 0) >= requiredDamage;
 }
 
-function canAcceptDefeatForPlayer(world: World, player: Player, requiredDamage: number): boolean {
-  return hasSoloJester(world) && !canAbsorbDamage(player, requiredDamage);
+function canAcceptDefeatForPlayer(world: World, player: Player, decision: Decision): boolean {
+  if (!hasSoloJester(world)) return false;
+  switch (decision.kind) {
+    case 'await-turn-action':
+      return !hasLegalCardPlay(player);
+    case 'await-retaliation-action':
+      return !canAbsorbDamage(player, decision.requiredDamage);
+    case 'await-next-player-choice':
+      return false;
+  }
+  return assertNever(decision);
 }
 
 export function canAcceptDefeat(state: Extract<GameState, { kind: 'active' }>): boolean {
-  if (state.decision.kind !== 'await-retaliation-action') return false;
   const player = state.world.players.find(
     (candidate) => candidate.id === state.world.currentPlayer,
   );
   if (!player) throw new Error('The current player is not in the game');
-  return canAcceptDefeatForPlayer(state.world, player, state.decision.requiredDamage);
+  return canAcceptDefeatForPlayer(state.world, player, state.decision);
 }
 
 function retaliationDamage(attack: number, shield: number) {

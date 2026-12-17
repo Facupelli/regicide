@@ -58,6 +58,7 @@ export const scenarios = new Map<string, Position>([
   ['defend-eight', { ...queen, attack: '6h' }],
   ['zero-damage', { enemy: 'jack-hearts', hands: ['10s 6h 8d 5c'], attack: '10s' }],
   ['no-defense', rescue],
+  ['solo-empty-hand', { enemy: 'jack-hearts', hands: ['2h 4c 6s'], attack: '2h' }],
   ['solo-jester', { ...rescue, jestersUsed: 1 }],
   ['coop-jester', jester],
   ['normal-yield', yieldTurn],

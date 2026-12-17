@@ -120,7 +120,12 @@ function toInteraction(state: ActiveState, viewerId: string): Interaction {
 
   switch (state.decision.kind) {
     case 'await-turn-action':
-      return { kind: 'turn', canYield: canYield(state), canUseSoloJester: canUseSoloJester(state) };
+      return {
+        kind: 'turn',
+        canYield: canYield(state),
+        canUseSoloJester: canUseSoloJester(state),
+        canAcceptDefeat: canAcceptDefeat(state),
+      };
     case 'await-retaliation-action':
       return {
         kind: 'damage-discard',

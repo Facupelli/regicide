@@ -103,4 +103,5 @@ export type Action =
   | DiscardForDamage
   | ChooseNextPlayer
   | UseSoloJester
-  | AcceptDefeat;
+  | AcceptDefeat
+  | Readonly<{ kind: 'end-game'; playerId: string }>;

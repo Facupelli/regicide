@@ -110,10 +110,23 @@ export function DecisionArea(
         Use Jester
       </Button>
     );
+  const acceptDefeatActions = (
+    <div className={jesterAction ? 'grid grid-cols-[23%_1fr] gap-3' : 'grid'}>
+      {jesterAction}
+      <Button disabled={disabled} onClick={() => onAction({ kind: 'accept-defeat' })}>
+        Accept defeat
+      </Button>
+    </div>
+  );
   switch (interaction.kind) {
     case 'turn': {
       title = 'Your turn';
       counter = '';
+      if (interaction.canAcceptDefeat) {
+        detail = <p>Your hand is empty. Use a Solo Jester or accept defeat.</p>;
+        actions = acceptDefeatActions;
+        break;
+      }
       const { selection, forecast } = props;
       if (selection.kind === 'invalid') {
         detail = <p className="text-danger">Invalid play: {selection.reason}</p>;
@@ -173,14 +186,7 @@ export function DecisionArea(
             {interaction.canUseSoloJester && 'Use a Solo Jester or accept defeat.'}
           </p>
         );
-        actions = (
-          <div className={jesterAction ? 'grid grid-cols-[23%_1fr] gap-3' : 'grid'}>
-            {jesterAction}
-            <Button disabled={disabled} onClick={() => onAction({ kind: 'accept-defeat' })}>
-              Accept defeat
-            </Button>
-          </div>
-        );
+        actions = acceptDefeatActions;
         break;
       }
       detail =

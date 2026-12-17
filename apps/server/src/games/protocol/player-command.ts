@@ -14,7 +14,8 @@ export function toEngineAction(command: PlayerCommand, playerId: string): Action
     case 'use-solo-jester':
       return { kind: 'use-solo-jester', playerId };
     case 'accept-defeat':
-      return { kind: 'accept-defeat', playerId };
+    case 'end-game':
+      return { kind: command.kind, playerId };
   }
   return assertNever(command);
 }

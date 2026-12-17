@@ -108,7 +108,11 @@ function Battlefield({
             <PlayerArea view={view} />
             <SoloJesters view={view} />
             <div className="ml-auto shrink-0 text-xl">
-              <GameSettings view={view} />
+              <GameSettings
+                view={view}
+                actionsDisabled={props.actionsDisabled}
+                onAction={props.onAction}
+              />
             </div>
           </header>
           <ResourceArea view={view} />

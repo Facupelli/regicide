@@ -55,6 +55,7 @@ export const InteractionSchema = v.variant('kind', [
     kind: v.literal('turn'),
     canYield: v.boolean(),
     canUseSoloJester: v.boolean(),
+    canAcceptDefeat: v.boolean(),
   }),
   v.strictObject({
     kind: v.literal('damage-discard'),
