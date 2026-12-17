@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { TableSheet } from './table/TableSheet.tsx';
 
-export function HowToPlay() {
+export function HowToPlay({ trigger = 'How to play' }: { trigger?: ReactNode }) {
   return (
-    <TableSheet title="How to play" trigger="How to play">
+    <TableSheet title="How to play" trigger={trigger}>
       <div className="space-y-4 pb-4 [&_h3]:text-xl [&_h3]:font-bold">
         <p>
           Defeat all 12 enemies together. Keep your hand private. If anyone cannot cover an attack,
